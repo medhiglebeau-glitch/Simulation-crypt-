@@ -29,9 +29,9 @@ def couper(d, txt, f):
         if c and d.textlength(e, font=f) > L-140: out.append(c); c = m
         else: c = e
     return out+[c] if c else out
-def calque(blanc, orange):
+def calque(blanc, orange, voile=.66):
     """Texte blanc puis orange, sous les 150 px libres du haut, sur dégradé sombre."""
-    y = np.linspace(1, 0, H); a = np.clip((y-.60)/.26, 0, 1); a = a*a*(3-2*a)*.66*255
+    y = np.linspace(1, 0, H); a = np.clip((y-.60)/.26, 0, 1); a = a*a*(3-2*a)*voile*255
     c = np.zeros((H, L, 4), np.uint8); c[..., 3] = a[:, None]; c = Image.fromarray(c); d = ImageDraw.Draw(c)
     for t in range(96, 59, -2):
         f = F(t); li = [(x, BL) for x in couper(d, blanc, f)]+[(x, OR) for x in couper(d, orange, f)]

@@ -6,6 +6,7 @@
 | `ouverture.py` | fabrique l'ouverture de 3 secondes |
 | `polices/` | la police du titre (Inter, libre de droits) |
 | `explications/` | vidéo étanchéité : images 3D (`etancheite_images.py`), puis montage, textes et durées (`etancheite_esquisse.py`, tableau `PLANS`) |
+| `explications/chambre_*.py` | vidéo chambre avant / après : `chambre_images.py` (images 3D de chaque étape), puis `chambre_esquisse.py` (montage). Les étapes de chaque surface sont dans ses propriétés `etat_avant`, `etat_decape`… |
 | `personnage/planche.png` | le carreleur. Il apparaît au montage : `explications/personnage.py`, et la ligne `ROLES` de chaque montage |
 | `outils/construire_maison.py` | reconstruit la maison d'origine. **Il écrase le .blend** : ne le lance pas si tu as modifié la maison |
 
@@ -18,7 +19,7 @@ python ouverture.py --piece salon --titre "Sol fissuré ?|On fait quoi ?"
 ```
 
 - Avant le `|`, le texte est blanc. Après, il est orange. Sans `|`, la fin du titre passe en orange.
-- Pièces : `salle-de-bain`, `salon`, `cuisine`, `entree`, `garage`, `terrasse`.
+- Pièces : `salle-de-bain`, `salon`, `cuisine`, `entree`, `garage`, `terrasse`, `chambre`.
 - La vidéo arrive dans `videos/ouverture-<piece>.mp4` (1080x1920, 30 i/s, sans audio).
 - `--apercu` : seulement la première et la dernière image, pour vérifier le titre avant de lancer le calcul.
 - `--qualite brouillon` : version rapide pour tester.
@@ -69,6 +70,7 @@ la hauteur (`Row Height`) et le demi-joint (`Mortar Size`), en mètres.
 | Cuisine | **ancien carrelage 20x20**, carreaux fêlés ou déposés | ancienne crédence, plaques de plâtre |
 | Garage | dalle béton | parpaings |
 | Terrasse | dalle béton | muret en parpaings |
+| Chambre | ancien sol gris | anciens murs orange (avant travaux) |
 
 ## 4. Montrer un avant / après
 

@@ -27,6 +27,7 @@ E, HM = 0.30, 2.70                 # épaisseur murs ext., arase des murs
 XA, XC, XD, YB = 3.40, 5.62, 8.74, 4.80   # faces ouest/sud des cloisons
 C = 0.12                           # épaisseur cloisons
 SOL_EXT = -0.12
+HX0, HX1, HY0, HY1 = LX+E, 17.06, -1.10, 4.70    # chambre (aile est) : intérieur
 
 # ------------------------------------------------------------------ collections
 COL = {}
@@ -39,7 +40,7 @@ def collection(nom, parent=None, couleur='NONE'):
 
 collection("TOIT (amovible)", couleur='COLOR_01')
 collection("STRUCTURE")
-PIECES = ["SALLE-DE-BAIN", "SALON", "CUISINE", "ENTREE", "GARAGE", "TERRASSE"]
+PIECES = ["SALLE-DE-BAIN", "SALON", "CUISINE", "ENTREE", "GARAGE", "TERRASSE", "CHAMBRE"]
 for p in PIECES:
     r = collection(p, couleur='COLOR_04')
     collection(p + " - A CARRELER", r, 'COLOR_02')
@@ -156,7 +157,7 @@ def bois(nom, a, b, axe=0, rough=.45):
     m.base(m.rampe(f, [(.3, a), (.7, b)]), rough); m.relief(f, .12, .004); return m.m
 
 def carreau(nom, l, h, joint, c1, c2, cj, rough=.35, decal=0.0, veines=0, echelle_veines=3,
-            relief=0, bosse=0, coat=0, bois_=False):
+            relief=0, bosse=0, coat=0, bois_=False, tons=("#7d6348", "#e2c7a0")):
     """Carrelage en taille réelle : les UV des surfaces à carreler sont en mètres."""
     m = Mat(nom); uv = m.coord("UV")
     b = m.n("TexBrick", offset=decal, offset_frequency=2, squash=1.0, label="FORMAT DU CARREAU")
@@ -168,7 +169,7 @@ def carreau(nom, l, h, joint, c1, c2, cj, rough=.35, decal=0.0, veines=0, echell
     if bois_:
         f = m.bruit(m.coord("UV", (1.2, 16, 1)), 1.5, 7, .62, w.outputs[0])
         tex = m.rampe(f, [(.28, c1), (.72, c2)])
-        tex = m.melange(.28, tex, m.rampe(alea, [(0, "#7d6348"), (1, "#e2c7a0")]))
+        tex = m.melange(.28, tex, m.rampe(alea, [(0, tons[0]), (1, tons[1])]))
     else:
         tex = m.melange(alea, c1, c2)
         if veines:
@@ -419,7 +420,7 @@ def mur(piece, nom, cote, fixe, a, b, z0, z1, mat, ouv=(), ep=.01):
 
 # ------------------------------------------------------------------ ouvertures
 BAIE = (5.4, 8.4, 0, 2.15); F_SAL_S = (10.2, 11.6, .9, 2.15); F_GAR = (1.1, 2.3, 1.0, 2.0)
-F_SAL_E = (1.6, 3.2, .9, 2.15); F_CUI_E = (6.0, 7.2, 1.0, 2.15); F_CUI_N = (10.2, 11.4, 1.15, 2.15)
+P_CH = (.70, 1.55, 0, 2.05); F_CH1 = (2.35, 3.35, .82, 2.05); F_CH2 = (-.35, .65, .82, 2.05); F_CUI_E = (6.0, 7.2, 1.0, 2.15); F_CUI_N = (10.2, 11.4, 1.15, 2.15)
 F_SDB = (7.45, 8.15, 1.2, 2.15); P_ENT = (3.95, 5.25, 0, 2.15); P_GAR = (.45, 2.95, 0, 2.1)
 P_AE = (5.3, 6.15, 0, 2.05); PASS = (4.1, 5.1, 0, 2.15); OUV_CUI = (9.3, 11.7, 0, 2.25); P_SDB = (5.1, 5.93, 0, 2.05)
 
@@ -430,7 +431,7 @@ dec = lambda o, d: (o[0]+d, o[1]+d, o[2], o[3])
 inv = lambda o, w: (w-o[1], w-o[0], o[2], o[3])
 W, D = LX+2*E, LY+2*E
 murext("Mur_ext_Sud", (-E, 0), (1, 0, 0), W, [dec(BAIE, E), dec(F_SAL_S, E), dec(F_GAR, E)])
-murext("Mur_ext_Est", (LX, 0), (0, 1, 0), LY, [F_SAL_E, F_CUI_E])
+murext("Mur_ext_Est", (LX, 0), (0, 1, 0), LY, [(*P_CH[:2], -.1, P_CH[3]), F_CUI_E])
 murext("Mur_ext_Nord", (LX+E, LY), (-1, 0, 0), W, [inv(dec(o, E), W) for o in (F_CUI_N, F_SDB, P_ENT, P_GAR)])
 murext("Mur_ext_Ouest", (0, LY), (0, -1, 0), LY, [])
 def cloison(nom, org, u, w, trous): panneau(nom, (*org, -.05), u, w, HM+.05, C, M["coupe"], [(a, b, c-.1 if c <= 0 else c+.05, d+.05) for a, b, c, d in trous])
@@ -475,7 +476,7 @@ def fenetre(nom, axe, o, ext, sens, vantaux=2, mat="anthra", volets=True, porte=
                 for h in (z0+.2, z1-.25): bx(s0+.02, s0+lv-.02, h, h+.09, ext+sens*.058, ext+sens*.08, M["bleu"])
 fenetre("Salon_Baie_vitree", 'x', BAIE, -E, -1, 2, porte=True, volets=False)
 fenetre("Salon_Fenetre_Sud", 'x', F_SAL_S, -E, -1); fenetre("Garage_Fenetre", 'x', F_GAR, -E, -1)
-fenetre("Salon_Fenetre_Est", 'y', F_SAL_E, LX+E, 1); fenetre("Cuisine_Fenetre_Est", 'y', F_CUI_E, LX+E, 1)
+fenetre("Cuisine_Fenetre_Est", 'y', F_CUI_E, LX+E, 1)
 fenetre("Cuisine_Fenetre_Nord", 'x', F_CUI_N, LY+E, 1); fenetre("SDB_Fenetre", 'x', F_SDB, LY+E, 1, 1, volets=False)
 with groupe("Porte_entree"):
     y = LY+.14; a, b = P_ENT[:2]; f = 4.95
@@ -524,7 +525,7 @@ mur(B_, "SDB_Mur_Nord", 'N', LY, DX, XD, 0, H, T["sdb_mur"], [F_SDB]); mur(B_, "
 mur(B_, "SDB_Mur_Sud", 'S', yn, x0b, XD, 0, H, T["sdb_mur"]); mur(B_, "SDB_Mur_Ouest", 'O', x0b, yn, DY, 0, H, T["sdb_mur"], [P_SDB])
 sol(S, "Salon_Sol", x0s, 0, LX, YB, T["parquet"])
 mur(S, "Salon_Mur_Nord", 'N', YB, x0s, LX, 0, H, M["peinture"], [PASS, OUV_CUI]); mur(S, "Salon_Mur_Sud", 'S', 0, x0s, LX, 0, H, M["peinture"], [BAIE, F_SAL_S])
-mur(S, "Salon_Mur_Est", 'E', LX, 0, YB, 0, H, M["peinture"], [F_SAL_E]); mur(S, "Salon_Mur_Ouest", 'O', x0s, 0, YB, 0, H, M["peinture_sauge"])
+mur(S, "Salon_Mur_Est", 'E', LX, 0, YB, 0, H, M["peinture"], [P_CH]); mur(S, "Salon_Mur_Ouest", 'O', x0s, 0, YB, 0, H, M["peinture_sauge"])
 sol(K, "Cuisine_Sol", x0c, yn, LX, LY, T["cuisine"]); sol(K, "Cuisine_Seuil", OUV_CUI[0]+.012, YB, OUV_CUI[1]-.012, yn, T["cuisine"])
 mur(K, "Cuisine_Mur_Nord", 'N', LY, x0c, LX, 0, H, M["peinture"], [F_CUI_N]); mur(K, "Cuisine_Mur_Ouest", 'O', x0c, yn, LY, 0, H, M["peinture"])
 mur(K, "Cuisine_Mur_Est", 'E', LX, yn, LY, 0, H, M["peinture"], [F_CUI_E]); mur(K, "Cuisine_Mur_Sud", 'S', yn, x0c, LX, 0, H, M["peinture"], [OUV_CUI])
@@ -548,7 +549,7 @@ def plinthe(nom, segs, mat):
     with groupe(nom):
         for a, b in segs: boite("p", (*a, 0), (*b, .07), mat, .002)
 p_, q_ = .01, .022
-with dans(S+" - A CARRELER"): plinthe("Salon_Plinthes", [((x0s+p_, YB-q_), (PASS[0]-.05, YB-p_)), ((PASS[1]+.05, YB-q_), (OUV_CUI[0]-.05, YB-p_)), ((OUV_CUI[1]+.05, YB-q_), (LX-p_, YB-p_)), ((x0s+p_, p_), (BAIE[0], q_)), ((BAIE[1], p_), (LX-p_, q_)), ((x0s+p_, p_), (x0s+q_, YB-p_)), ((LX-q_, p_), (LX-p_, YB-p_))], M["blanc"])
+with dans(S+" - A CARRELER"): plinthe("Salon_Plinthes", [((x0s+p_, YB-q_), (PASS[0]-.05, YB-p_)), ((PASS[1]+.05, YB-q_), (OUV_CUI[0]-.05, YB-p_)), ((OUV_CUI[1]+.05, YB-q_), (LX-p_, YB-p_)), ((x0s+p_, p_), (BAIE[0], q_)), ((BAIE[1], p_), (LX-p_, q_)), ((x0s+p_, p_), (x0s+q_, YB-p_)), ((LX-q_, p_), (LX-p_, P_CH[0]-.05)), ((LX-q_, P_CH[1]+.05), (LX-p_, YB-p_))], M["blanc"])
 with dans(N_+" - A CARRELER"): plinthe("Entree_Plinthes", [((x0e+p_, yn+p_), (x0e+q_, P_AE[0]-.05)), ((x0e+p_, P_AE[1]+.05), (x0e+q_, LY-p_)), ((XC-q_, P_SDB[1]+.05), (XC-p_, LY-p_))], M["blanc"])
 
 # ------------------------------------------------------------------ mobilier
@@ -837,6 +838,19 @@ spots("Spots_SDB", [(6.4, 7.4), (6.7, 5.8), (8.0, 5.8), (8.0, 7.4)])
 spots("Spots_Salon", [(x, y) for x in (4.8, 7.2, 9.4) for y in (1.3, 3.5)]); spots("Spots_Cuisine", [(9.9, 5.6), (11.3, 5.6), (9.9, 7.2), (11.3, 7.2)])
 
 # ------------------------------------------------------------------ toit amovible
+def ardoises(nom, s, top, d, nn, ram, x0, x1):
+    V, F = [], []; pu, lg = .20, .24; rangs = int(ram/pu)+1
+    for r in range(rangs):
+        t1 = ram+.03-r*pu; t0 = max(t1-pu*1.55, 0); x = x0-(lg/2 if r % 2 else 0)
+        while x < x1:
+            a, b = max(x+.0015, x0), min(x+lg-.0015, x1); x += lg
+            if b-a < .02: continue
+            j = random.uniform(-.004, .004); h = .026+random.uniform(0, .005); k = len(V)
+            for e in (0, -.006):
+                for xx, t, hh in ((a, t1+j, h), (b, t1+j, h), (b, t0, .008), (a, t0, .008)): V.append(Vector((xx, 0, 0))+top+d*t+nn*(hh+e))
+            f_ = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (3, 7, 4, 0)]
+            F += [tuple(k+i for i in (q if s < 0 else q[::-1])) for q in f_]
+    return maillage(nom, V, F, M["ardoise"])
 PENTE = math.radians(42); DEB = .45; PIG = .30
 yc = LY/2; demi = LY/2+E+DEB; zf = HM+.06-(DEB)*math.tan(PENTE); zr = zf+demi*math.tan(PENTE)
 xg0, xg1 = -E-PIG, LX+E+PIG
@@ -846,18 +860,7 @@ with dans("TOIT (amovible)"):
     ram = demi/math.cos(PENTE)
     for s, nom in ((-1, "Sud"), (1, "Nord")):
         d = Vector((0, s*math.cos(PENTE), -math.sin(PENTE))); nn = Vector((0, s*math.sin(PENTE), math.cos(PENTE))); top = Vector((0, yc, zr))
-        V, F = [], []; pu, lg = .20, .24; rangs = int(ram/pu)+1
-        for r in range(rangs):
-            t1 = ram+.03-r*pu; t0 = max(t1-pu*1.55, 0); x = xg0-(lg/2 if r % 2 else 0)
-            while x < xg1:
-                a, b = max(x+.0015, xg0), min(x+lg-.0015, xg1); x += lg
-                if b-a < .02: continue
-                j = random.uniform(-.004, .004); h = .026+random.uniform(0, .005); k = len(V)
-                for e in (0, -.006):
-                    for xx, t, hh in ((a, t1+j, h), (b, t1+j, h), (b, t0, .008), (a, t0, .008)): V.append(Vector((xx, 0, 0))+top+d*t+nn*(hh+e))
-                f_ = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (3, 7, 4, 0)]
-                F += [tuple(k+i for i in (q if s < 0 else q[::-1])) for q in f_]
-        OT.append(maillage("Toit_Ardoises_"+nom, V, F, M["ardoise"]))
+        OT.append(ardoises("Toit_Ardoises_"+nom, s, top, d, nn, ram, xg0, xg1))
         # support sous ardoises
         c0 = [top+d*(ram)+nn*.0, top+nn*.0]; V = [Vector((x, 0, 0))+p+nn*e for e in (0, -.10) for p in c0 for x in (xg0+.01, xg1-.01)]
         OT.append(maillage("Toit_Support_"+nom, V, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (0, 2, 6, 4), (1, 5, 7, 3)], M["blanc"]))
@@ -921,9 +924,10 @@ with dans("JARDIN"):
     maillage("Jardin_Terrain", [(-60, -60, 0), (70, -60, 0), (70, 70, 0), (-60, 70, 0)], [(0, 1, 2, 3)], M["herbe_sol"], loc=(0, 0, SOL_EXT))
     boite("Jardin_Allee_gravier", (-.9, LY+E, SOL_EXT-.05), (5.9, LY+9, SOL_EXT+.02), M["gravier"], 0)
     boite("Jardin_Bande_gravier", (-.9, -.9, SOL_EXT-.05), (LX+.9, LY+.9, SOL_EXT+.018), M["gravier"], 0)
+    boite("Jardin_Bande_gravier_chambre", (LX, HY0-.9, SOL_EXT-.05), (HX1+.9, HY1+.9, SOL_EXT+.016), M["gravier"], 0)
     with groupe("Jardin_Perron"): boite("p", (3.8, LY+E, -.3), (5.4, LY+1.3, -.015), M["pierre"], .008)
     pts = []
-    interdits = [(-1.4, -1.4, LX+1.4, LY+1.4), (TX0-.75, TY0-.35, TX1+.45, 0), (-1.4, LY, 6.4, LY+9.5)]
+    interdits = [(LX, HY0-1.4, HX1+1.4, HY1+1.4), (-1.4, -1.4, LX+1.4, LY+1.4), (TX0-.75, TY0-.35, TX1+.45, 0), (-1.4, LY, 6.4, LY+9.5)]
     for x in np.arange(-14.8, 24, 1):
         for y in np.arange(-14.8, 21, 1):
             if not any(a-.0 < x < c and b < y < d for a, b, c, d in interdits): pts.append((x, y, 0))
@@ -935,7 +939,7 @@ with dans("JARDIN"):
     for y in np.arange(-12.5, 19, 1.9):
         for x in (-13.6, 23.4): k += 1; poser(haie, f"Jardin_Haie_{k:02d}", x, y, rot=math.pi/2+random.choice((0, math.pi)), ech=1.15)
     for i, (x, y, m, s) in enumerate([(-7, -6, 0, 1.15), (-9, 4, 1, 1.0), (-6.5, 13.5, 0, 1.25), (8.5, 15, 1, 1.0), (15.5, 14, 0, 1.1), (1.0, -10.5, 1, .95), (-11, -12, 0, 1.2), (19, 8.5, 1, .9), (13.5, -11.8, 0, .9)]): poser(MOD[m], f"Jardin_Arbre_{i+1}", x, y, rot=i*1.3, ech=s)
-    for i, (x, y) in enumerate([(-.1, -1.5), (1.0, -1.45), (2.2, -1.55), (3.1, -1.4), (13.6, 1.0), (13.65, 4.6), (13.55, 8.0), (7.0, 9.6), (8.9, 9.6), (12.4, 9.55), (12.8, -1.0)]): poser(boule, f"Jardin_Buisson_{i+1}", x, y, rot=i*2.1, ech=random.uniform(.85, 1.2))
+    for i, (x, y) in enumerate([(-.1, -1.5), (1.0, -1.45), (2.2, -1.55), (3.1, -1.4), (18.0, .9), (18.05, 4.2), (13.55, 8.0), (7.0, 9.6), (8.9, 9.6), (12.4, 9.55), (15.2, -2.0)]): poser(boule, f"Jardin_Buisson_{i+1}", x, y, rot=i*2.1, ech=random.uniform(.85, 1.2))
 
 # ------------------------------------------------------------------ ETAT CHANTIER
 # Sols et murs bruts, à carreler. L'état fini reste dans le fichier : mobilier
@@ -1141,6 +1145,140 @@ with dans("TERRASSE - Chantier"):
     z = -.02; palette_carreaux("Terrasse_Palette_dalles", 9.75, -1.1, 0, .6, .6, 8, z, "terrasse"); palette_carreaux("Terrasse_Palette_dalles_2", 5.2, -1.0, 4, .6, .6, 5, z, "terrasse")
     sacs("Terrasse_Sacs", 10.9, -1.0, 90, 5, z); seau("Terrasse_Seau", 9.2, -2.0, 30, z); niveau("Terrasse_Regle", 7.6, -1.9, 14, z, 2.0); maillet("Terrasse_Maillet", 8.55, -2.2, 200, z); peigne("Terrasse_Peigne", 8.85, -2.45, 15, z)
 
+# ------------------------------------------------------------------ CHAMBRE (aile est)
+# Copie d'une vraie chambre rénovée : poutre et solives, coffre de cheminée au nord,
+# deux fenêtres à l'est, porte du salon à l'ouest. Chaque surface garde le nom de sa matière
+# à chaque étape dans ses propriétés "etat_..." ; le fichier est enregistré "avant travaux".
+ETATS = ["avant", "decape", "poutres", "placo", "bandes", "peint", "souscouche", "fini"]
+def vu_dessous(mat):
+    """Comme les plafonds : invisible vu d'en haut, normal vu de la pièce."""
+    m = Mat.__new__(Mat); m.m = mat; m.t = mat.node_tree; m.p = m.t.nodes["Principled BSDF"]; m.out = m.t.nodes["Material Output"]
+    s = m.n("SeparateXYZ"); m.l(m.n("NewGeometry").outputs["Incoming"], s.inputs[0]); cam = m.n("LightPath").outputs["Is Camera Ray"]
+    v = m.n("Value", name="fermeture"); f = calc(m, 'ADD', calc(m, 'MULTIPLY', cam, calc(m, 'GREATER_THAN', s.outputs[2], .0)), calc(m, 'MULTIPLY', calc(m, 'SUBTRACT', 1.0, cam), calc(m, 'SUBTRACT', 1.0, v.outputs[0])))
+    mx = m.n("MixShader"); m.l(f, mx.inputs[0]); m.l(m.p.outputs[0], mx.inputs[1]); m.l(m.n("BsdfTransparent").outputs[0], mx.inputs[2]); m.l(mx.outputs[0], m.out.inputs[0])
+    for f in range(1, FIN+1): v.outputs[0].default_value = smooth((f-38)/28); v.outputs[0].keyframe_insert("default_value", frame=f)
+    return mat
+def mur_orange():
+    m = Mat("CHAMBRE Ancien mur orange"); uv = m.coord("UV"); m.base(m.rampe(m.bruit(uv, 1.4, 6), [(.3, "#c98f68"), (.7, "#d8a37d")]), .85); m.relief(m.bruit(uv, 55, 5, .7), .5, .004); return m.m
+def mur_decape():
+    m = Mat("CHAMBRE Mur décapé"); uv = m.coord("UV"); s = m.n("SeparateXYZ"); m.l(uv, s.inputs[0])
+    c = m.rampe(m.bruit(uv, 1.1, 7, .6), [(.3, "#cfc6b8"), (.7, "#e2dcd0")])
+    bas = m.rampe(calc(m, 'ADD', s.outputs[1], calc(m, 'MULTIPLY', m.bruit(uv, 2.2, 7, .65), .5)), [(0, "#ffffff"), (.98, "#ffffff"), (1.0, "#000000")])
+    c = m.melange(calc(m, 'MULTIPLY', bas, .75), c, "#aeb0ac")
+    t = m.bruit(uv, 2.6, 9, .72); c = m.melange(m.rampe(t, [(.50, "#000000"), (.60, "#c0c0c0")]), c, "#a08f79")
+    c = m.melange(m.rampe(m.bruit(m.coord("UV", (3, 1, 1)), 5, 8, .75), [(.57, "#000000"), (.61, "#c0c0c0")]), c, "#85715a")
+    c = m.melange(m.rampe(m.bruit(uv, 3.4, 8, .7), [(.64, "#000000"), (.655, "#d0d0d0")]), c, "#c99a75")      # restes orange
+    m.base(c, .95); m.relief(t, .6, .006); return m.m
+def poutre(nom, axe, reste, blanc="#e4ded3", dessous=True):
+    """reste = part de peinture blanche encore en place."""
+    m = Mat(nom); e = [9, 9, 9]; e[axe] = 2.2; v = m.coord("Object", e)
+    f = m.bruit(v, 1.5, 8, .72); b = m.coord("Object", [22 if i != axe else 1.3 for i in range(3)])
+    bo = m.rampe(m.bruit(b, 1.5, 6), [(.3, "#4c3325"), (.7, "#80593f")]); d = .5+(.5-reste)*.42
+    fac = m.rampe(f, [(d-.015, "#000000"), (d+.015, "#ffffff")]); m.base(m.melange(fac, bo, blanc), .8); m.relief(fac, .5, .004, m.relief(m.bruit(b, 1.5, 6), .3, .004)); return vu_dessous(m.m) if dessous else m.m
+def placo_nu():
+    m = Mat("CHAMBRE Plaque de plâtre sans bandes"); uv = m.coord("UV"); c = m.rampe(m.bruit(uv, 1.3, 6), [(.3, "#c9bfb4"), (.8, "#d3cac0")])
+    m.base(m.melange(bandes(m, uv, 1.2, 2.6, .004), c, "#6f675e"), .9); return m.m
+def souscouche():
+    m = Mat("CHAMBRE Sous-couche"); uv = m.coord("UV"); f = m.bruit(m.coord("UV", (1, 4, 1)), 12, 7, .75); c = m.rampe(f, [(.3, "#6f7577"), (.7, "#94999a")])
+    m.base(m.melange(bandes(m, uv, 40, 1.0, .004), c, "#50585e"), .95); m.relief(f, .3, .003); return m.m
+def lames(nom, c1, c2, cj, tons, rough): return carreau(nom, 1.30, .20, .002, c1, c2, cj, rough, .37, bois_=True, tons=tons)
+Q = dict(orange=mur_orange(), decape=mur_decape(), nu=placo_nu(), bandes=plaque("CHAMBRE Plaque de plâtre avec bandes", "#cdc3b8", "#efece5"), blanc=uni("CHAMBRE Peinture blanche", "#efece6", .7), sous=souscouche(),
+    gris=lames("CHAMBRE Ancien sol gris", "#87817a", "#b5aea5", "#77716a", ("#7b756e", "#b7b1a9"), .5), poudre=lames("CHAMBRE Ancien sol gris poussiéreux", "#a09b94", "#b9b4ac", "#8d8881", ("#a19c95", "#bdb8b0"), .85),
+    neuf=lames("CHAMBRE Sol effet bois", "#4a2f24", "#8a6150", "#2f1f18", ("#50352a", "#94705c"), .42),
+    pv=[poutre("CHAMBRE Poutre peinture écaillée", 0, .93), poutre("CHAMBRE Solives peinture écaillée", 1, .93), poutre("CHAMBRE Poteau peinture écaillée", 2, .93, dessous=False)], pd=[poutre("CHAMBRE Poutre décapée", 0, .30), poutre("CHAMBRE Solives décapées", 1, .30), poutre("CHAMBRE Poteau décapé", 2, .30, dessous=False)],
+    pb=[poutre("CHAMBRE Poutre peinte", 0, 2.2, "#f1eee8"), poutre("CHAMBRE Solives peintes", 1, 2.2, "#f1eee8"), poutre("CHAMBRE Poteau peint", 2, 2.2, "#f1eee8", False)])
+MURS = dict(zip(ETATS, ("orange", "decape", "decape", "nu", "bandes", "blanc", "blanc", "blanc"))); SOLS = dict(zip(ETATS, ("gris", "poudre", "poudre", "poudre", "poudre", "poudre", "sous", "neuf"))); BOIS = dict(zip(ETATS, ("pv", "pv", "pd", "pd", "pd", "pb", "pb", "pb")))
+def etapes(o, table, i=None):
+    for e in ETATS:
+        m = Q[table[e]]; m = m if i is None else m[i]; m.use_fake_user = True; o["etat_"+e] = m.name
+    o["finition"] = o["etat_fini"]; o.data.materials[0] = bpy.data.materials[o["etat_avant"]]
+HC = 2.62      # sous-face du plancher, au-dessus des solives
+# gros œuvre
+panneau("Mur_ext_Chambre_Sud", (HX0-E, HY0, -.3), (1, 0, 0), HX1-HX0+2*E, HM+.3, E, M["enduit"]); panneau("Mur_ext_Chambre_Nord", (HX1+E, HY1, -.3), (-1, 0, 0), HX1-HX0+E, HM+.3, E, M["enduit"])
+panneau("Mur_ext_Chambre_Est", (HX1, HY0, -.3), (0, 1, 0), HY1-HY0, HM+.3, E, M["enduit"], [(o[0]-HY0, o[1]-HY0, o[2]+.3, o[3]+.3) for o in (F_CH1, F_CH2)])
+panneau("Mur_ext_Chambre_Ouest", (HX0, -E, -.3), (0, -1, 0), -E-HY0, HM+.3, E, M["enduit"])
+boite("Dalle_beton_chambre", (LX+.01, HY0-.29, -.35), (HX1+.29, HY1+.29, -.045), M["pierre"], 0)
+for n, a, b in (("S", (LX, HY0-E), (HX1+E, HY0)), ("N", (HX0, HY1), (HX1+E, HY1+E)), ("E", (HX1, HY0), (HX1+E, HY1)), ("O", (LX, HY0), (HX0, -E))): boite("Arase_chambre_"+n, (*a, HM), (*b, HM+.012), M["coupe"], 0)
+# surfaces : UV du sol tournées, les lames suivent le mur des fenêtres
+KX0, KX1, KP = 13.95, 15.45, .42      # coffre de cheminée
+with dans("CHAMBRE - A CARRELER"): panneau("Chambre_Sol", (HX1, HY0, -.01), (0, 1, 0), HY1-HY0, HX1-HX0, .01, Q["neuf"], v=(-1, 0, 0))
+sol("CHAMBRE", "Chambre_Seuil", LX, P_CH[0]+.012, HX0, P_CH[1]-.012, Q["neuf"]); CH = "CHAMBRE"
+mur(CH, "Chambre_Mur_Nord_gauche", 'N', HY1, HX0, KX0, 0, HC, Q["blanc"]); mur(CH, "Chambre_Mur_Nord_droite", 'N', HY1, KX1, HX1, 0, HC, Q["blanc"])
+mur(CH, "Chambre_Coffre_face", 'N', HY1-KP, KX0, KX1, 0, HC, Q["blanc"]); mur(CH, "Chambre_Coffre_cote_ouest", 'E', KX0, HY1-KP, HY1, 0, HC, Q["blanc"]); mur(CH, "Chambre_Coffre_cote_est", 'O', KX1, HY1-KP, HY1, 0, HC, Q["blanc"])
+mur(CH, "Chambre_Mur_Est", 'E', HX1, HY0, HY1, 0, HC, Q["blanc"], [F_CH1, F_CH2]); mur(CH, "Chambre_Mur_Ouest", 'O', HX0, HY0, HY1, 0, HC, Q["blanc"], [P_CH]); mur(CH, "Chambre_Mur_Sud", 'S', HY0, HX0, HX1, 0, HC, Q["blanc"])
+for o in COL["CHAMBRE - A CARRELER"].objects: etapes(o, SOLS if "Sol" in o.name or "Seuil" in o.name else MURS)
+boite("Chambre_Coffre_maconnerie", (KX0+.02, HY1-KP+.02, -.01), (KX1-.02, HY1, HM), M["coupe"], 0)
+# charpente apparente
+PY = 1.93
+with dans("PLAFONDS"):
+    maillage("Plafond_Chambre", [(0, 0, 0), (0, HY1-HY0, 0), (HX1-HX0, HY1-HY0, 0), (HX1-HX0, 0, 0)], [(0, 1, 2, 3)], PLAF, loc=(HX0, HY0, HC))
+    rg = random.Random(8)
+    def irreg(o, a):      # bois équarri à la main : arêtes pas droites
+        for v in o.data.vertices: v.co += Vector([rg.uniform(-a, a) for _ in range(3)])
+    def barre(nom, a, b, axe, n):
+        """Poutre découpée en n tronçons, légèrement irrégulière."""
+        a, b = Vector(a), Vector(b); d = b-a; V, F = [], []
+        for i in range(n+1):
+            t = i/n; e = lambda: rg.uniform(-.006, .006)
+            if axe: V += [(a.x+e(), a.y+d.y*t, a.z+e()), (b.x+e(), a.y+d.y*t, a.z+e()), (b.x+e(), a.y+d.y*t, b.z), (a.x+e(), a.y+d.y*t, b.z)]
+            else: V += [(a.x+d.x*t, a.y+e(), a.z+e()), (a.x+d.x*t, b.y+e(), a.z+e()), (a.x+d.x*t, b.y+e(), b.z), (a.x+d.x*t, a.y+e(), b.z)]
+            if i: k = 4*i; F += [(k-4+j, k-4+(j+1) % 4, k+(j+1) % 4, k+j) for j in range(4)]
+        F += [(0, 3, 2, 1), (4*n, 4*n+1, 4*n+2, 4*n+3)]
+        o = maillage(nom, [Vector(v)-a for v in V], F if axe else [q[::-1] for q in F], Q["pb"][axe], loc=a); bv = o.modifiers.new("Arêtes", 'BEVEL'); bv.width = .012; bv.segments = 2; bv.angle_limit = math.radians(50)
+        etapes(o, BOIS, axe); return o
+    x = HX0+.22; i = 0
+    while x < HX1-.12: i += 1; barre(f"Chambre_Solive_{i:02d}", (x-.05, HY0+.01, HC-.15), (x+.05, HY1-.01, HC), 1, 14); x += .41
+    barre("Chambre_Poutre_maitresse", (HX0+.01, PY-.13, HC-.36), (HX1-.01, PY+.13, HC-.10), 0, 12)
+    pot = boite("Chambre_Poteau", (HX1-.13, PY-.09, 0), (HX1-.012, PY+.09, HC-.34), Q["pb"][2], .008); etapes(pot, BOIS, 2)
+    lien = boite("Chambre_Lien_oblique", (-.05, -.05, -.48), (.05, .05, .48), Q["pb"][2], .008); etapes(lien, BOIS, 2)
+    lien.matrix_basis = Matrix.Translation((HX1-.41, PY, HC-.66)) @ Matrix.Rotation(math.radians(-43), 4, 'Y')
+    with groupe("Ampoule_Chambre"): tube("p", [(14.9, PY-.16, HC-.2), (14.91, PY-.17, HC-.42)], .003, M["noir"]); cyl("p", (14.91, PY-.17, HC-.47), .017, .06, M["blanc"]); coussin("p", (14.91, PY-.17, HC-.515), (.065, .065, .085), M["ampoule"], exp=1, creux=0)
+    COL["PLAFONDS"].objects["Ampoule_Chambre"].name = "Chambre_Ampoule"      # reste aussi dans l'état fini
+# menuiseries : anciennes (visibles au départ) et neuves (finitions)
+M["bois_rouge"] = bois("Bois - Fenêtre brun rouge", "#6e3a20", "#93532f", 2, .35)
+for k, o in ((1, F_CH1), (2, F_CH2)):
+    fenetre(f"Chambre_Fenetre_{k}", 'y', o, HX1+E, 1, mat="bois_rouge")
+    with dans("CHAMBRE - Chantier"):
+        n = f"Chambre_Ancienne_fenetre_{k}"; fenetre(n, 'y', o, HX1+E, 1, mat="blanc", volets=False); bpy.data.objects.remove(bpy.data.objects[n+"_encadrement"])
+        with groupe(n+"_petits_bois"):
+            for j in range(1, 4): z_ = o[2]+(o[3]-o[2])*j/4; boite("p", (HX1+E-.18, o[0]+.05, z_-.012), (HX1+E-.14, o[1]-.05, z_+.012), M["blanc"], .002)
+    nf = COL["STRUCTURE"].objects[f"Chambre_Fenetre_{k}"]; COL["STRUCTURE"].objects.unlink(nf); FI.objects.link(nf)
+porte("Porte_chambre", 'y', P_CH, LX, HX0, P_CH[0], -176)
+with dans("CHAMBRE - Chantier"):      # ce qui part avec les travaux
+    g = .012
+    def pl_chambre(nom): plinthe(nom, [((HX0+g, HY1-2*g), (KX0-g, HY1-g)), ((KX0-g, HY1-KP-2*g), (KX1+g, HY1-KP-g)), ((KX1+g, HY1-KP-g), (KX1+2*g, HY1-g)), ((KX0-2*g, HY1-KP-g), (KX0-g, HY1-g)), ((KX1+g, HY1-2*g), (HX1-g, HY1-g)), ((HX1-2*g, HY0+g), (HX1-g, HY1-g)), ((HX0+g, HY0+g), (HX0+2*g, P_CH[0]-.05)), ((HX0+g, P_CH[1]+.05), (HX0+2*g, HY1-g)), ((HX0+g, HY0+g), (HX1-g, HY0+2*g))], M["blanc"])
+    pl_chambre("Chambre_Anciennes_plinthes"); boite("Chambre_Etagere_bois", (KX1+.012, HY1-.05, 1.72), (HX1-.012, HY1-.012, 1.80), M["chene"], .003)
+    with groupe("Chambre_Convecteur"):
+        boite("p", (HX1-.11, .95, .22), (HX1-.02, 1.65, .66), M["blanc"], .012)
+        for j in range(9): boite("p", (HX1-.113, 1.0, .56+j*.009), (HX1-.105, 1.6, .563+j*.009), M["anthra"], 0)
+    tube("Chambre_Cable", [(HX1-.05, 1.72, .3), (HX1-.10, 1.8, .02), (HX1-.45, 1.9, .012), (HX1-.75, 2.12, .012), (HX1-.95, 2.02, .03)], .006, M["noir"], .1)
+with dans("FINITIONS (cachées)"):
+    pl_chambre("Chambre_Plinthes")
+    with groupe("Chambre_Prises"):
+        for y_, z_ in ((2.12, .24), (2.12, .72), (4.2, .24)): boite("p", (HX1-.022, y_-.04, z_-.04), (HX1-.012, y_+.04, z_+.04), M["blanc"], .004); cyl("p", (HX1-.0235, y_, z_), .024, .003, M["peinture_gris"], 'X')
+OU = collection("CHAMBRE - Outils (cachés)", COL["CHAMBRE"], 'COLOR_03'); OU.hide_render = OU.hide_viewport = True
+with dans("CHAMBRE - Outils (cachés)"):
+    seau("Chambre_Seau_enduit", 16.35, 3.75, 30, m="blanc"); seau("Chambre_Seau_peinture", 14.55, 3.55, 110, plein=False, m="blanc")
+    with groupe("Chambre_Laine_de_verre"): cyl("p", (13.55, 4.30, 0), .17, 1.2, M["carton"]); cyl("p", (13.55, 4.30, 1.2), .15, .004, M["jaune"])
+    with groupe("Chambre_Regle"): tube("p", [(15.75, 4.35, .02), (15.75, 4.62, 1.9)], .02, M["inox"])
+# toit de l'aile, solidaire du grand toit
+yh = (HY0+HY1)/2; dh = (HY1-HY0)/2+E+DEB; zh = zf+dh*math.tan(PENTE); rh = dh/math.cos(PENTE); hx0, hx1 = HX0+.002, HX1+E+PIG
+with dans("TOIT (amovible)"):
+    OC = []
+    for s, nom in ((-1, "Sud"), (1, "Nord")):
+        d = Vector((0, s*math.cos(PENTE), -math.sin(PENTE))); nn = Vector((0, s*math.sin(PENTE), math.cos(PENTE))); top = Vector((0, yh, zh)); OC.append(ardoises("Toit_Chambre_Ardoises_"+nom, s, top, d, nn, rh, hx0, hx1))
+        V = [Vector((x, 0, 0))+p+nn*e for e in (0, -.10) for p in (top+d*rh, top) for x in (hx0+.001, hx1-.01)]; OC.append(maillage("Toit_Chambre_Support_"+nom, V, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (0, 2, 6, 4), (1, 5, 7, 3)], M["blanc"]))
+        yg = yh+s*(dh+.06); n = 14; V = [(x, yg+.075*math.cos(math.pi*k/n+math.pi), zf+.075*math.sin(math.pi*k/n+math.pi)) for x in (HX0+.35, hx1) for k in range(n+1)]; OC.append(maillage("Toit_Chambre_Gouttiere_"+nom, V, [(k, k+1, n+2+k, n+1+k) for k in range(n)], M["zinc"], lisse=True))
+    for nom, xa, xb in (("Est", HX1, HX1+E), ("Ouest", HX0+.001, HX0+.12)):
+        y0_, y1_ = HY0-E, HY1+E; zp = lambda y: zh-abs(y-yh)*math.tan(PENTE)-.09; b0 = HM+.015; pr = [(y0_, b0), (y1_, b0), (y1_, zp(y1_)), (yh, zp(yh)), (y0_, zp(y0_))]
+        OC.append(maillage("Toit_Chambre_Pignon_"+nom, [(x, y, zz) for x in (xa, xb) for y, zz in pr], [(4, 3, 2, 1, 0), (5, 6, 7, 8, 9)]+[(i, (i+1) % 5, 5+(i+1) % 5, 5+i) for i in range(5)], M["enduit"]))
+    with groupe("Toit_Chambre_Faitage"):
+        x = hx0
+        while x < hx1: cyl("p", (x, yh, zh-.045), .10, min(.40, hx1-x+.01), M["ardoise"], 'X', r2=.108, n=20); x += .39
+    OC.append(COL["TOIT (amovible)"].objects["Toit_Chambre_Faitage"])
+    for o in OC: o.parent = TOIT; o.matrix_parent_inverse = Matrix.Translation(-Vector((LX/2, yc, HM)))
+PL["Chambre"] = (HX0, HY0, HX1, HY1)
+
 # ------------------------------------------------------------------ lumières
 AZ, EL = math.radians(148), math.radians(43)          # soleil sud-est
 dirs = Vector((math.sin(AZ)*math.cos(EL), math.cos(AZ)*math.cos(EL), math.sin(EL)))
@@ -1154,10 +1292,11 @@ with dans("LUMIERES"):
         for f in range(1, FIN+1): l.energy = watts*smooth((f-38)/28); l.keyframe_insert("energy", frame=f)
     ciel = (.93, .97, 1)
     for n, (a, b, c, d) in PL.items():
-        s = (c-a)*(d-b); appoint("Appoint_"+n, ((a+c)/2, (b+d)/2, H-.03), ((c-a)*.8, (d-b)*.8), s*{"SDB": 5.0, "Entree": 5.0, "Garage": 4.0, "Salon": 3.2, "Cuisine": 4.0}[n])
+        s = (c-a)*(d-b); appoint("Appoint_"+n, ((a+c)/2, (b+d)/2, H-.03), ((c-a)*.8, (d-b)*.8), s*{"SDB": 5.0, "Entree": 5.0, "Garage": 4.0, "Salon": 3.2, "Cuisine": 4.0, "Chambre": 3.2}[n])
     def jour(nom, axe, o, prof, vers, w):
         a, b, z0, z1 = o; appoint("Jour_"+nom, P(axe, (a+b)/2, prof, (z0+z1)/2), ((b-a)*.9, (z1-z0)*.9), w*(b-a)*(z1-z0), vers, ciel)
-    jour("Baie_salon", 'x', BAIE, -.05, (0, 1, -.15), 22); jour("Fenetre_salon_sud", 'x', F_SAL_S, -.05, (0, 1, -.15), 22); jour("Fenetre_salon_est", 'y', F_SAL_E, LX+.05, (-1, 0, -.15), 22)
+    jour("Baie_salon", 'x', BAIE, -.05, (0, 1, -.15), 22); jour("Fenetre_salon_sud", 'x', F_SAL_S, -.05, (0, 1, -.15), 22); jour("Porte_chambre", 'y', P_CH, LX+.05, (-1, 0, -.15), 22)
+    jour("Fenetre_chambre_1", 'y', F_CH1, HX1+.05, (-1, 0, -.15), 26); jour("Fenetre_chambre_2", 'y', F_CH2, HX1+.05, (-1, 0, -.15), 26)
     jour("Fenetre_cuisine_est", 'y', F_CUI_E, LX+.05, (-1, 0, -.15), 22); jour("Fenetre_cuisine_nord", 'x', F_CUI_N, LY+.05, (0, -1, -.15), 22)
     jour("Fenetre_SDB", 'x', F_SDB, LY+.05, (0, -1, -.15), 45); jour("Porte_entree", 'x', (4.95, 5.2, .1, 2.1), LY+.05, (0, -1, -.1), 45); jour("Fenetre_garage", 'x', F_GAR, -.05, (0, 1, -.15), 30)
 w = bpy.data.worlds.new("Ciel"); sc.world = w; w.use_nodes = True; nt = w.node_tree
@@ -1166,8 +1305,8 @@ hs = nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_va
 nt.links.new(hs.outputs[0], nt.nodes["Background"].inputs[0]); nt.nodes["Background"].inputs[1].default_value = .18
 
 # ------------------------------------------------------------------ caméras d'ouverture
-CENTRE = Vector((LX/2, yc-.3, .9))
-AZC, ELC, DIST, F0 = math.radians(40), math.radians(47), 32.0, 38
+CENTRE = Vector((8.3, 3.2, .9))
+AZC, ELC, DIST, F0 = math.radians(40), math.radians(47), 38.5, 38
 DEPART = CENTRE+DIST*Vector((math.cos(ELC)*math.cos(AZC), -math.cos(ELC)*math.sin(AZC), math.sin(ELC)))
 VISEE0 = CENTRE+Vector((0, 0, 1.3))
 #        nom affiché        arrivée             point visé           focale décalage vertical
@@ -1177,6 +1316,7 @@ VUES = {
  "cuisine":       ("cuisine",       (11.55, 5.15, 1.60), (9.65, 7.5, 1.12), 21, -.04),
  "entree":        ("entree",        (4.95, 5.05, 1.55), (4.45, 8.2, 1.05), 21, -.04),
  "garage":        ("garage",        (2.6, 1.0, 1.60), (1.3, 6.2, .95), 22, -.04),
+ "chambre":       ("chambre",       (13.0, -.85, 1.50), (15.75, 4.7, 1.22), 16, -.02),
  "terrasse":      ("terrasse",      (11.4, -5.0, 1.70), (6.6, -.9, 1.15), 23, -.02),
 }
 ARR = 84      # image d'arrivée ; 84 à 90 = plan fixe
@@ -1200,7 +1340,7 @@ with dans("CAMERAS"):
             qp = q; cam.location = p; cam.rotation_quaternion = q; cd.lens = F0+(foc-F0)*smooth(s); cd.shift_y = dec_*smooth(s)
             cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_quaternion", frame=f); cd.keyframe_insert("lens", frame=f); cd.keyframe_insert("shift_y", frame=f)
             if cle != "terrasse" and p.z < 2.95:      # la caméra ne traverse aucun mur
-                a, b, c, d = PL[{"salle-de-bain": "SDB", "salon": "Salon", "cuisine": "Cuisine", "entree": "Entree", "garage": "Garage"}[cle]]
+                a, b, c, d = PL[{"salle-de-bain": "SDB", "salon": "Salon", "cuisine": "Cuisine", "entree": "Entree", "garage": "Garage", "chambre": "Chambre"}[cle]]
                 assert a+.08 < p.x < c-.08 and b+.08 < p.y < d-.08, (cle, f, p)
         CAMS[cle] = cam
 sc.camera = CAMS["salon"]
