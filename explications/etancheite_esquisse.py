@@ -14,7 +14,7 @@ def img(n, flou=0):
     return i.filter(ImageFilter.GaussianBlur(flou)) if flou else i
 def etiquettes(n):
     i = img(n); d = ImageDraw.Draw(i); f = F(40); pts = json.load(open(os.path.join(DOS, n+".json")))
-    pos = {"Plaque": (60, 1500), "Colle": (330, 1580), "Carreau": (720, 1500), "Joint": (800, 1180), "Étanchéité": (60, 560)}
+    pos = {"Plaque": (60, 1500), "Colle": (330, 1580), "Carreau": (720, 1500), "Joint": (800, 1180), "Étanchéité": (60, 800)}
     for k, (x, y) in pts.items():
         w = d.textlength(k, font=f)+44; a, b = pos[k]; a = min(a, L-70-w); x, y = x*L, y*H
         d.line([(a+w/2, b+34), (x, y)], fill=(20, 24, 28), width=5); d.ellipse([x-10, y-10, x+10, y+10], fill=(20, 24, 28))
@@ -46,10 +46,10 @@ PLANS = [
  (5,    8,    "coupe_sans", "coupe",   "Carrelage et joints", "ne sont pas étanches"),
  (8,    11,   "coupe_avec", "fondu",   "Avec l'étanchéité,", "l'eau s'arrête là"),
  (11,   13,   "brut",       "coupe",   "Avant tout :", "un support propre et sec"),
- (13,   15.5, "primaire",   "rouleau", "1.", "Le primaire"),
- (15.5, 18.5, "bandes",     "fondu",   "2. Les bandes :", "angles et sorties d'eau"),
- (18.5, 21,   "couche1",    "rouleau", "3.", "La première couche"),
- (21,   24,   "couche2",    "rouleau", "4. Une fois sèche,", "la deuxième couche"),
+ (13,   15.5, "primaire",   "rouleau", "Étape 1 :", "le primaire"),
+ (15.5, 18.5, "bandes",     "fondu",   "Étape 2 :", "les bandes, angles et tuyaux"),
+ (18.5, 21,   "couche1",    "rouleau", "Étape 3 :", "la 1re couche"),
+ (21,   24,   "couche2",    "rouleau", "Étape 4 :", "une fois sec, la 2e couche"),
  (24,   27.5, "fini",       "rouleau", "Et seulement là,", "on carrelle"),
  (27.5, 30,   "fini",       "coupe",   "Prochaine étape :", "la pose"),
 ]
@@ -59,7 +59,7 @@ def fond(n):
     return etiquettes(n) if n.startswith("coupe") else img(n)
 FONDS = [fond(p[2]) for p in PLANS]; TXT = [calque(p[4], p[5]) for p in PLANS]
 YY = np.arange(H)[:, None]/H
-ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", SORTIE], stdin=subprocess.PIPE)
+ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", SORTIE], stdin=subprocess.PIPE)
 for n in range(int(PLANS[-1][1]*IPS)):
     t = n/IPS; k = next(i for i, p in enumerate(PLANS) if p[0] <= t < p[1]); p = PLANS[k]; u = t-p[0]
     im = FONDS[k] or img(f"plongee_{min(int(round(u*IPS))+1, 90):03d}")

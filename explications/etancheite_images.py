@@ -104,7 +104,7 @@ def coupe(avec):
         l = D.lights.new("l", 'AREA'); l.energy = en; l.size = t; o = D.objects.new("l", l); c.objects.link(o); o.location = loc; o.rotation_euler = (Vector((.5, 0, 1.5))-o.location).to_track_quat('-Z', 'Y').to_euler()
     from bpy_extras.object_utils import world_to_camera_view as wv
     bpy.context.view_layer.update()
-    pts = {"Plaque": (.27, 0, .25), "Étanchéité": (.55+e/2, 0, 2.6), "Colle": ((a+b)/2, 0, .25), "Joint": (b+ep-.03, .4, .995), "Carreau": (b+ep, .4, .45)}
+    pts = {"Plaque": (.27, 0, .25), "Étanchéité": (.55+e/2, 0, 1.72), "Colle": ((a+b)/2, 0, .25), "Joint": (b+ep-.03, .4, .995), "Carreau": (b+ep, .4, .45)}
     if not avec: pts.pop("Étanchéité")
     nom = "coupe_avec" if avec else "coupe_sans"
     json.dump({k: (lambda q: (q.x, 1-q.y))(wv(s, cam, Vector(v))) for k, v in pts.items()}, open(os.path.join(DOS, nom+".json"), "w"))
