@@ -37,6 +37,8 @@ if __name__ == "__main__": FONDS = {p[1]: ouvrir(p[1]) for p in PLANS if p[1] !=
 def vue(k, u):
     d, n = PLANS[k][:2]
     if n == "toit":                         # le toit se soulève : images 1 à 38, ralenties
+        vrai = os.path.join(FINI, f"toit_{min(int(round(u*IPS)), 104):03d}.png")      # version finale : une vraie image à chaque instant
+        if os.path.exists(vrai): return Image.open(vrai).convert("RGB").resize((L, H), Image.LANCZOS)
         x = 1+min(u/d, 1)*37; i = int(x); a, b = (Image.open(os.path.join(PLONGEE, f"plongee_{min(j, 38):03d}.png")).convert("RGB").resize((L, H), Image.BICUBIC) for j in (i, i+1)); return Image.blend(a, b, x-i)
     return zoom(FONDS[n], 1.01+.016*u)
 def image(n):
@@ -45,7 +47,7 @@ def image(n):
     im = im.convert("RGBA"); im.alpha_composite(TXT[k])
     return im.convert("RGB").tobytes()
 if __name__ == "__main__":
-    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", SORTIE], stdin=subprocess.PIPE)
+    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:v", "libx264", "-preset", *(("medium", "-crf", "16") if os.environ.get("FINAL") else ("veryfast", "-crf", "20")), "-pix_fmt", "yuv420p", "-movflags", "+faststart", SORTIE], stdin=subprocess.PIPE)
     with Pool(max(1, os.cpu_count()-1)) as pool:
         for b in pool.imap(image, range(TOTAL), chunksize=4): ff.stdin.write(b)
     ff.stdin.close(); sys.exit(ff.wait())
