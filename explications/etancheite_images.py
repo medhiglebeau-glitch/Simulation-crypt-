@@ -1,12 +1,13 @@
 """Images 3D de l'esquisse « étanchéité ». N'enregistre jamais la maison.
     blender -b -P explications/etancheite_images.py -- <dossier> <% taille> <échantillons> <plan> [<plan>...]
-plans : fini brut primaire bandes couche1 couche2 coupe_sans coupe_avec plongee
+plans : avant fini brut primaire bandes couche1 couche2 coupe_sans coupe_avec plongee
         coupe_sans_sec coupe_avec_sec (sans eau)  degats entree_tache (ce qui arrive sans étanchéité)
 """
 import json, math, os, sys
 import bpy
 from mathutils import Vector
 ICI = os.path.dirname(os.path.abspath(__file__)); D = bpy.data
+sys.path.insert(0, os.path.join(ICI, "..", "outils")); import etats
 arg = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else sys.argv[1:]
 DOS, PCT, SPP, PLANS = os.path.abspath(arg[0]), int(arg[1]), int(arg[2]), arg[3:]
 os.makedirs(DOS, exist_ok=True)
@@ -38,7 +39,7 @@ def rendre(s, nom):
 # ---------------------------------------------------------------- la douche
 def douche():
     bpy.ops.wm.open_mainfile(filepath=os.path.join(ICI, "..", "maison-glebeau.blend"))
-    s = bpy.context.scene; s.frame_set(90); s.render.use_motion_blur = False
+    s = bpy.context.scene; s.frame_set(90); s.render.use_motion_blur = False; etats.mettre("chantier", ["SALLE-DE-BAIN"])
     cd = D.cameras.new("Cam_Etancheite"); cam = D.objects.new("Cam_Etancheite", cd); D.collections["CAMERAS"].objects.link(cam)
     cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36; cd.lens = 22; cd.clip_start = .05
     cam.location = (7.85, 5.35, 1.5); cam.rotation_euler = (Vector((6.3, 8.0, 1.12))-cam.location).to_track_quat('-Z', 'Y').to_euler()
@@ -62,15 +63,16 @@ def douche():
         for o in B:
             o.hide_render = nom in ("brut", "primaire"); o.data.materials[0] = mats[nom] if nom.startswith("couche") else mats["bande"]
     for p in [p for p in PLANS if p in ("brut", "primaire", "bandes", "couche1", "couche2")]: etat(p); rendre(s, p)
+    if {"avant", "plongee"} & set(PLANS):
+        etats.mettre("avant", ["SALLE-DE-BAIN"])
+        for o in B: o.hide_render = True
+        if "avant" in PLANS: rendre(s, "avant")
     if "plongee" in PLANS:
-        etat("brut"); s.camera = D.objects["Cam_Ouverture_salle-de-bain"]; s.render.use_motion_blur = True
+        s.camera = D.objects["Cam_Ouverture_salle-de-bain"]; s.render.use_motion_blur = True
         for f in range(*map(int, os.environ.get("IMAGES", "1,91").split(","))): s.frame_set(f); rendre(s, f"plongee_{f:03d}")
     if {"fini", "degats", "entree_tache"} & set(PLANS):
         s.frame_set(90); s.camera = cam; s.render.use_motion_blur = False
-        for o in D.collections["SALLE-DE-BAIN - A CARRELER"].objects: o.data.materials[0] = D.materials[o["finition"]]
-        D.collections["SALLE-DE-BAIN - Chantier"].hide_render = True; D.objects["Ampoule_SDB"].hide_render = True
-        fi = D.collections["FINITIONS (cachées)"]; fi.hide_render = False
-        for o in fi.objects: o.hide_render = "SDB" not in o.name
+        etats.mettre("fini", ["SALLE-DE-BAIN"])
         if "fini" in PLANS: rendre(s, "fini")
         if "degats" in PLANS: degats(s, c); rendre(s, "degats")
         if "entree_tache" in PLANS: tache_entree(s, cam); rendre(s, "entree_tache")
@@ -120,10 +122,9 @@ def degats(s, c):
         o.location = (rg.uniform(5.95, 6.75), rg.uniform(7.45, 8.05), .004+.006*(i % 3)); o.rotation_euler = (rg.uniform(-.12, .12), rg.uniform(-.12, .12), rg.uniform(0, 3))
 def tache_entree(s, cam):
     """Le mur de l'entrée, juste derrière la douche."""
-    D.collections["ENTREE - Chantier"].hide_render = True
-    for o in D.collections["ENTREE - A CARRELER"].objects:
-        if "finition" in o: o.data.materials[0] = D.materials[o["finition"]]
-    D.objects["Entree_Plinthes"].hide_render = False
+    etats.mettre("fini", ["ENTREE"])
+    for o in D.collections["FINITIONS (cachées)"].objects:
+        if o.name.startswith("Entree_") and o.name != "Entree_Plinthes": o.hide_render = True
     o = D.objects["Entree_Mur_Est"]; k = Noeuds(o.data.materials[0], "Mur humide"); u, v = k.axes()
     d = k.math('SQRT', k.math('ADD', k.math('POWER', k.math('MULTIPLY', k.math('SUBTRACT', u, .85), 1.15), 2.0), k.math('POWER', k.math('MULTIPLY', v, .85), 2.0)))
     d = k.math('ADD', d, k.math('MULTIPLY', k.math('SUBTRACT', k.bruit(2.2, 7), .5), 1.1))

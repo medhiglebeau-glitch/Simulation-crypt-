@@ -12,7 +12,7 @@ import argparse, glob, json, os, shutil, subprocess, sys, unicodedata
 ICI = os.path.dirname(os.path.abspath(__file__))
 MAISON = os.path.join(ICI, "maison-glebeau.blend")
 POLICE = os.path.join(ICI, "polices", "Inter-ExtraBold.otf")
-PIECES = ["salle-de-bain", "salon", "cuisine", "entree", "garage", "terrasse", "chambre"]
+PIECES = ["salle-de-bain", "salon", "cuisine", "entree", "buanderie", "terrasse", "chambre", "chambre-2"]
 ALIAS = {"sdb": "salle-de-bain", "salle-bain": "salle-de-bain", "bain": "salle-de-bain", "douche": "salle-de-bain", "sejour": "salon"}
 
 L, H, IPS, DUREE = 1080, 1920, 30, 90

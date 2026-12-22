@@ -8,6 +8,7 @@
 | `explications/` | vidéo étanchéité : images 3D (`etancheite_images.py`), puis montage, textes et durées (`etancheite_esquisse.py`, tableau `PLANS`) |
 | `explications/chambre_*.py` | vidéo chambre avant / après : `chambre_images.py` (images 3D de chaque étape), puis `chambre_esquisse.py` (montage). Les étapes de chaque surface sont dans ses propriétés `etat_avant`, `etat_decape`… |
 | `personnage/planche.png` | le carreleur. Il apparaît au montage : `explications/personnage.py`, et la ligne `ROLES` de chaque montage |
+| `outils/etats.py` | passe chaque pièce dans un état : `avant` (d'après les photos du vrai chantier), `chantier` (brut, prêt à carreler) ou `fini` |
 | `outils/construire_maison.py` | reconstruit la maison d'origine. **Il écrase le .blend** : ne le lance pas si tu as modifié la maison |
 
 Il faut **Blender 5.2 ou plus récent** (gratuit, blender.org).
@@ -19,7 +20,7 @@ python ouverture.py --piece salon --titre "Sol fissuré ?|On fait quoi ?"
 ```
 
 - Avant le `|`, le texte est blanc. Après, il est orange. Sans `|`, la fin du titre passe en orange.
-- Pièces : `salle-de-bain`, `salon`, `cuisine`, `entree`, `garage`, `terrasse`, `chambre`.
+- Pièces : `salle-de-bain`, `salon`, `cuisine`, `entree`, `buanderie`, `terrasse`, `chambre`, `chambre-2`.
 - La vidéo arrive dans `videos/ouverture-<piece>.mp4` (1080x1920, 30 i/s, sans audio).
 - `--apercu` : seulement la première et la dernière image, pour vérifier le titre avant de lancer le calcul.
 - `--qualite brouillon` : version rapide pour tester.
@@ -61,23 +62,25 @@ la hauteur (`Row Height`) et le demi-joint (`Mortar Size`), en mètres.
 
 **Remplacer l'objet :** masque-le et mets le tien au même endroit. Le sol fini est à la hauteur 0.
 
-État de départ :
+État de départ (`avant`, d'après les photos du vrai chantier) :
 
-| Pièce | Sol | Murs |
+| Pièce | Avant | Chantier |
 |---|---|---|
-| Salle de bain | chape brute, douche étanchée en bleu | plaque hydrofuge, douche étanchée |
-| Salon, entrée | chape brute, traces de colle | plaques de plâtre, bandes à joint |
-| Cuisine | **ancien carrelage 20x20**, carreaux fêlés ou déposés | ancienne crédence, plaques de plâtre |
-| Garage | dalle béton | parpaings |
-| Terrasse | dalle béton | muret en parpaings |
-| Chambre | ancien sol gris | anciens murs orange (avant travaux) |
+| Salle de bain | baignoire, faïence blanche 15x15, sol vinyle brun | plaque hydrofuge, chape, douche étanchée en bleu |
+| Salon, entrée | carrelage 33x33 crème et terre cuite, murs jaunes, cheminée | chape brute, plaques de plâtre |
+| Cuisine | meubles bleus, hotte maçonnée, solives blanches, sol vinyle | ancien carrelage 20x20, plaques de plâtre |
+| Chambre | murs orange, sol gris | voir les propriétés `etat_...` |
+| Chambre 2 | murs ocre, tomettes rouges, reprise au ciment | pas encore d'étapes |
+| Buanderie | moellons, dalle usée, pan de bois, échelle | dalle béton, parpaings |
+| Terrasse | dalle béton | dalle béton |
+
+Pour changer d'état, dans l'éditeur de texte de Blender : ouvre `outils/etats.py`, ajoute à la fin
+`mettre("chantier", ["SALON"])`, puis *Exécuter*. Sans liste de pièces, toute la maison change.
 
 ## 4. Montrer un avant / après
 
-La version finie est dans le fichier :
-- le mobilier est dans `FINITIONS (cachées)` : réactive la collection (écran et appareil photo) ;
-- le carrelage prévu pour chaque surface est noté dans ses *Propriétés personnalisées*, ligne `finition` ;
-- masque les collections `<PIECE> - Chantier` pour enlever le matériel.
+Les trois états sont dans le même fichier : lance `mettre("avant")` ou `mettre("fini")` de `outils/etats.py` (voir le tableau au-dessus).
+Le carrelage prévu pour chaque surface est noté dans ses *Propriétés personnalisées*, ligne `finition`.
 
 ## 5. Le toit et les plafonds
 

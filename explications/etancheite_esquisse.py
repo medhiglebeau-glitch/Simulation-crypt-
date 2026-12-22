@@ -105,7 +105,8 @@ PLANS = [
  (4,   "degats",     "fondu",   .5,  "Pour réparer,", "il faut tout casser"),
  (6,   "coupe_avec", "eau",     3.6, "Étanchéité =", "une barrière sous le carrelage"),
  (4,   "coupe_avec", "suite",   0,   "Le carrelage décore,", "l'étanchéité protège"),
- (3,   "brut",       "coupe",   0,   "On part d'un support", "propre et sec"),
+ (3,   "avant",      "coupe",   0,   "Ici, l'ancienne", "salle de bain saute"),
+ (3,   "brut",       "fondu",   .8,   "On part d'un support", "propre et sec"),
  (8,   "primaire",   "rouleau", 6.8, "Étape 1 :", "le primaire"),
  (8,   "bandes",     "bandes",  6.4, "Étape 2 :", "les bandes, angles et tuyaux"),
  (12,  "couche1",    "rouleau", 10.6, "Étape 3 :", "la 1re couche"),
@@ -113,7 +114,7 @@ PLANS = [
  (4,   "couche2",    "suite",   0,   "Prochaine étape :", "la pose du carrelage"),
 ]
 # le personnage, plan par plan (voir personnage.py)
-ROLES = [None, None, "pense", "pense", "pense", "pense", "pense", "sourire", "sourire", "pied", "sourire", "sourire", "sourire", "sourire", "clin"]
+ROLES = [None, None, "pense", "pense", "pense", "pense", "pense", "sourire", "sourire", "pense", "pied", "sourire", "sourire", "sourire", "sourire", "clin"]
 PEINTURE = {"primaire": (222, 178, 164), "couche1": (150, 190, 205), "couche2": (62, 132, 172)}
 AVEC = not os.environ.get("SANS_PERSONNAGE")
 if AVEC: import personnage; assert len(ROLES) == len(PLANS)
