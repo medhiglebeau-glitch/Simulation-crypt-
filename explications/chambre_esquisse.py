@@ -37,9 +37,11 @@ def o_peint():
 def o_sous():
     T = vide(); T[SOL] = ((np.floor((HX1-X)/1.0)+np.clip((HY1-Y)/(HY1-HY0), 0, 1))/5)[SOL]; return T
 def o_lames():      # même découpe que la matière du sol : lames de 1,30 x 0,20 m, un rang sur deux décalé
-    i = np.floor((HX1-X)/.2); u = Y-HY0+np.where(i % 2 == 0, .37*1.3, 0); j = np.floor(u/1.3); T = vide(); T[SOL] = (((i*5+j+.6*np.clip(u/1.3-j, 0, 1))/(22*5))*.93)[SOL]; return T
+    i = np.floor((HX1-X)/.2); u = Y-HY0+np.where(i % 2 == 0, .37*1.3, 0); j = np.floor(u/1.3); T = vide(); T[SOL] = (((i*5+j+.6*np.clip(u/1.3-j, 0, 1))/(22*5)))[SOL]; return T
+def o_finitions():      # les plinthes font le tour, puis les baguettes des fenêtres
+    T = vide(); z = zone("Chambre_Plinthes"); u = np.where(X < HX0+.1, Y-Y0, np.where(X > HX1-.1, 3.7+4.4+HY1-Y, 3.7+X-HX0)); T[z] = (.75*np.clip(u/(3.7+4.4+3.5), 0, 1))[z]; z = zone("Chambre_Baguettes"); T[z] = (.78+.2*np.clip((2.1-Z)/1.4, 0, 1))[z]; return T
 # ordre, douceur du bord, quand change le reste de l'image (début, fin)
-ORDRES = {"arrache": (o_arrache(), .012, (0, 1)), "poutres": (o_poutres(), .02, (0, 1)), "placo": (o_placo(), .012, (0, 1)), "bandes": (o_bandes(), .02, (0, .5)), "peint": (o_peint(), .012, (.40, .60)), "sous": (o_sous(), .012, (0, 1)), "lames": (o_lames(), .003, (.93, 1))}
+ORDRES = {"arrache": (o_arrache(), .012, (0, 1)), "poutres": (o_poutres(), .02, (0, 1)), "placo": (o_placo(), .012, (0, 1)), "bandes": (o_bandes(), .02, (0, .5)), "peint": (o_peint(), .012, (.40, .60)), "sous": (o_sous(), .012, (0, 1)), "lames": (o_lames(), .003, (0, 1)), "finitions": (o_finitions(), .02, (0, 1))}
 def masque(mode, p):
     T, doux, (a, b) = ORDRES[mode]; m = np.clip((p*(1+doux)-T)/doux, 0, 1); m = np.where(np.isnan(T), np.clip((p-a)/(b-a), 0, 1), m); return Image.fromarray((m*255).astype(np.uint8))
 
@@ -77,18 +79,20 @@ PLANS = [
  (4,   "avant",      "coupe",   0,   "Avant travaux :", "orange et sol gris"),
  (6.5, "decape",     "arrache", 5.4, "Étape 1 :", "les murs à nu"),
  (6,   "poutres",    "poutres", 4.8, "Étape 2 :", "poutres décapées"),
- (6,   "placo",      "placo",   4.8, "Étape 3 :", "pose du placo"),
- (4.5, "bandes",     "bandes",  3.4, "Étape 4 :", "les bandes à joint"),
- (9,   "peint",      "peint",   7.8, "Étape 5 :", "tout en blanc"),
- (4.5, "souscouche", "sous",    3.4, "Étape 6 :", "la sous-couche"),
- (10,  "fini",       "lames",   8.6, "Étape 7 :", "le nouveau sol, lame par lame"),
+ (5,   "isole",      "placo",   3.8, "Étape 3 :", "la laine de verre"),
+ (5.5, "placo",      "placo",   4.3, "Étape 4 :", "pose du placo"),
+ (4.5, "bandes",     "bandes",  3.4, "Étape 5 :", "les bandes à joint"),
+ (9,   "peint",      "peint",   7.8, "Étape 6 :", "tout en blanc"),
+ (4.5, "souscouche", "sous",    3.4, "Étape 7 :", "la sous-couche"),
+ (10,  "stratifie",  "lames",   8.6, "Étape 8 :", "le stratifié, lame par lame"),
+ (4.5, "fini",       "finitions", 3, "Étape 9 :", "plinthes et baguettes"),
  (6,   "fini",       "avantapres", 0, "Le résultat :", "avant / après"),
  (4,   "fini2",      "fondu",   .5,  "Chambre terminée,", "à la pièce suivante"),
 ]
-ROLES = [None, None, "pense", "sourire", "sourire", "sourire", "sourire", "sourire", "sourire", "sourire", None, "clin"]
+ROLES = [None, None, "pense", "sourire", "sourire", "sourire", "sourire", "sourire", "sourire", "sourire", "sourire", "sourire", None, "clin"]
 assert len(ROLES) == len(PLANS)
 DEB = np.cumsum([0]+[p[0] for p in PLANS]); TOTAL = round(DEB[-1]*IPS)
-if __name__ == "__main__": FONDS = [None if p[1] == "plongee" else img(p[1].strip("~"), 26 if "~" in p[1] else 0) for p in PLANS]; TXT = [calque(p[4], p[5], .34 if p[1] in ("poutres", "placo", "bandes") else .5) for p in PLANS]; AVANT = img("avant")
+if __name__ == "__main__": FONDS = [None if p[1] == "plongee" else img(p[1].strip("~"), 26 if "~" in p[1] else 0) for p in PLANS]; TXT = [calque(p[4], p[5], .34 if p[1] in ("poutres", "isole", "placo", "bandes") else .5) for p in PLANS]; AVANT = img("avant")
 doux = lambda t: (lambda u: u*u*(3-2*u))(min(max(t, 0), 1))
 def avant_apres(im, u):
     """Un trait orange découvre l'avant, puis revient sur l'après."""

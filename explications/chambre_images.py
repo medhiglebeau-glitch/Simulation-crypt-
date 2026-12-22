@@ -1,6 +1,6 @@
 """Images 3D de la vidéo « chambre avant / après ». N'enregistre jamais la maison.
     blender -b -P explications/chambre_images.py -- <dossier> <% taille> <échantillons> <plan> [...]
-plans : avant decape poutres placo bandes peint souscouche fini (même cadrage), avant2 fini2 (autre angle),
+plans : avant decape poutres isole placo bandes peint souscouche stratifie fini (même cadrage), avant2 fini2 (autre angle),
         plongee (90 images), haut (vue de haut sans toit), reperes (où se trouve chaque pixel dans la pièce)
 """
 import os, sys
@@ -28,12 +28,12 @@ VIEUX = {o.name: o for o in D.collections["CHAMBRE - Chantier"].objects}; NEUF =
 def etat(e):
     for o in D.objects:
         if "etat_"+e in o: o.data.materials[0] = D.materials[o["etat_"+e]]
-    fini, avant = e == "fini", e == "avant"; peint = e in ("peint", "souscouche", "fini")
+    fini, avant = e == "fini", e == "avant"; peint = e in ("peint", "souscouche", "stratifie", "fini")
     D.collections["FINITIONS (cachées)"].hide_render = D.collections["FINITIONS (cachées)"].hide_viewport = False
     D.collections["CHAMBRE - Outils (cachés)"].hide_render = D.collections["CHAMBRE - Outils (cachés)"].hide_viewport = False
     voir = {}
-    for n, o in NEUF.items(): voir[o] = n.startswith("Chambre_Fenetre") and peint or n.startswith("Chambre_Prises") and peint or n == "Chambre_Plinthes" and fini
-    for n, o in VIEUX.items(): voir[o] = not peint if "fenetre" in n else avant
+    for n, o in NEUF.items(): voir[o] = n == "Chambre_Prises" and peint or n in ("Chambre_Plinthes", "Chambre_Baguettes") and fini
+    for n, o in VIEUX.items(): voir[o] = avant
     for o in OUTILS.values(): voir[o] = False      # rangés : l'animation les couperait en deux
     for o, v in voir.items(): o.hide_render = o.hide_viewport = not v
 s.frame_set(90)

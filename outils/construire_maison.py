@@ -1149,7 +1149,7 @@ with dans("TERRASSE - Chantier"):
 # Copie d'une vraie chambre rénovée : poutre et solives, coffre de cheminée au nord,
 # deux fenêtres à l'est, porte du salon à l'ouest. Chaque surface garde le nom de sa matière
 # à chaque étape dans ses propriétés "etat_..." ; le fichier est enregistré "avant travaux".
-ETATS = ["avant", "decape", "poutres", "placo", "bandes", "peint", "souscouche", "fini"]
+ETATS = ["avant", "decape", "poutres", "isole", "placo", "bandes", "peint", "souscouche", "stratifie", "fini"]
 def vu_dessous(mat):
     """Comme les plafonds : invisible vu d'en haut, normal vu de la pièce."""
     m = Mat.__new__(Mat); m.m = mat; m.t = mat.node_tree; m.p = m.t.nodes["Principled BSDF"]; m.out = m.t.nodes["Material Output"]
@@ -1178,16 +1178,21 @@ def poutre(nom, axe, reste, blanc="#e4ded3", dessous=True):
 def placo_nu():
     m = Mat("CHAMBRE Plaque de plâtre sans bandes"); uv = m.coord("UV"); c = m.rampe(m.bruit(uv, 1.3, 6), [(.3, "#c9bfb4"), (.8, "#d3cac0")])
     m.base(m.melange(bandes(m, uv, 1.2, 2.6, .004), c, "#6f675e"), .9); return m.m
+def laine():
+    """Laine de verre entre les montants métalliques, tous les 60 cm."""
+    m = Mat("CHAMBRE Laine de verre et rails"); uv = m.coord("UV"); f = m.bruit(uv, 38, 8, .8); c = m.rampe(f, [(.3, "#c9a545"), (.7, "#ecd384")])
+    c = m.melange(m.rampe(m.bruit(uv, 3, 4), [(.4, "#000000"), (.7, "#606060")]), c, "#b98f35"); rail = calc(m, 'GREATER_THAN', bandes(m, uv, .60, 2.6, .05), .5)
+    m.base(m.melange(rail, c, "#b9bfc3"), .9); m.l(calc(m, 'SUBTRACT', .95, calc(m, 'MULTIPLY', rail, .55)), m.p.inputs["Roughness"]); m.relief(calc(m, 'MULTIPLY', f, calc(m, 'SUBTRACT', 1.0, rail)), .9, .02); return m.m
 def souscouche():
     m = Mat("CHAMBRE Sous-couche"); uv = m.coord("UV"); f = m.bruit(m.coord("UV", (1, 4, 1)), 12, 7, .75); c = m.rampe(f, [(.3, "#6f7577"), (.7, "#94999a")])
     m.base(m.melange(bandes(m, uv, 40, 1.0, .004), c, "#50585e"), .95); m.relief(f, .3, .003); return m.m
 def lames(nom, c1, c2, cj, tons, rough): return carreau(nom, 1.30, .20, .002, c1, c2, cj, rough, .37, bois_=True, tons=tons)
-Q = dict(orange=mur_orange(), decape=mur_decape(), nu=placo_nu(), bandes=plaque("CHAMBRE Plaque de plâtre avec bandes", "#cdc3b8", "#efece5"), blanc=uni("CHAMBRE Peinture blanche", "#efece6", .7), sous=souscouche(),
+Q = dict(orange=mur_orange(), decape=mur_decape(), laine=laine(), nu=placo_nu(), bandes=plaque("CHAMBRE Plaque de plâtre avec bandes", "#cdc3b8", "#efece5"), blanc=uni("CHAMBRE Peinture blanche", "#efece6", .7), sous=souscouche(),
     gris=lames("CHAMBRE Ancien sol gris", "#87817a", "#b5aea5", "#77716a", ("#7b756e", "#b7b1a9"), .5), poudre=lames("CHAMBRE Ancien sol gris poussiéreux", "#a09b94", "#b9b4ac", "#8d8881", ("#a19c95", "#bdb8b0"), .85),
     neuf=lames("CHAMBRE Sol effet bois", "#4a2f24", "#8a6150", "#2f1f18", ("#50352a", "#94705c"), .42),
     pv=[poutre("CHAMBRE Poutre peinture écaillée", 0, .93), poutre("CHAMBRE Solives peinture écaillée", 1, .93), poutre("CHAMBRE Poteau peinture écaillée", 2, .93, dessous=False)], pd=[poutre("CHAMBRE Poutre décapée", 0, .30), poutre("CHAMBRE Solives décapées", 1, .30), poutre("CHAMBRE Poteau décapé", 2, .30, dessous=False)],
     pb=[poutre("CHAMBRE Poutre peinte", 0, 2.2, "#f1eee8"), poutre("CHAMBRE Solives peintes", 1, 2.2, "#f1eee8"), poutre("CHAMBRE Poteau peint", 2, 2.2, "#f1eee8", False)])
-MURS = dict(zip(ETATS, ("orange", "decape", "decape", "nu", "bandes", "blanc", "blanc", "blanc"))); SOLS = dict(zip(ETATS, ("gris", "poudre", "poudre", "poudre", "poudre", "poudre", "sous", "neuf"))); BOIS = dict(zip(ETATS, ("pv", "pv", "pd", "pd", "pd", "pb", "pb", "pb")))
+MURS = dict(zip(ETATS, ("orange", "decape", "decape", "laine", "nu", "bandes", "blanc", "blanc", "blanc", "blanc"))); SOLS = dict(zip(ETATS, ("gris", "poudre", "poudre", "poudre", "poudre", "poudre", "poudre", "sous", "neuf", "neuf"))); BOIS = dict(zip(ETATS, ("pv", "pv", "pd", "pd", "pd", "pd", "pb", "pb", "pb", "pb")))
 def etapes(o, table, i=None):
     for e in ETATS:
         m = Q[table[e]]; m = m if i is None else m[i]; m.use_fake_user = True; o["etat_"+e] = m.name
@@ -1234,15 +1239,9 @@ with dans("PLAFONDS"):
     lien.matrix_basis = Matrix.Translation((HX1-.41, PY, HC-.66)) @ Matrix.Rotation(math.radians(-43), 4, 'Y')
     with groupe("Ampoule_Chambre"): tube("p", [(14.9, PY-.16, HC-.2), (14.91, PY-.17, HC-.42)], .003, M["noir"]); cyl("p", (14.91, PY-.17, HC-.47), .017, .06, M["blanc"]); coussin("p", (14.91, PY-.17, HC-.515), (.065, .065, .085), M["ampoule"], exp=1, creux=0)
     COL["PLAFONDS"].objects["Ampoule_Chambre"].name = "Chambre_Ampoule"      # reste aussi dans l'état fini
-# menuiseries : anciennes (visibles au départ) et neuves (finitions)
+# menuiseries : gardées, seules les baguettes de finition s'ajoutent
 M["bois_rouge"] = bois("Bois - Fenêtre brun rouge", "#6e3a20", "#93532f", 2, .35)
-for k, o in ((1, F_CH1), (2, F_CH2)):
-    fenetre(f"Chambre_Fenetre_{k}", 'y', o, HX1+E, 1, mat="bois_rouge")
-    with dans("CHAMBRE - Chantier"):
-        n = f"Chambre_Ancienne_fenetre_{k}"; fenetre(n, 'y', o, HX1+E, 1, mat="blanc", volets=False); bpy.data.objects.remove(bpy.data.objects[n+"_encadrement"])
-        with groupe(n+"_petits_bois"):
-            for j in range(1, 4): z_ = o[2]+(o[3]-o[2])*j/4; boite("p", (HX1+E-.18, o[0]+.05, z_-.012), (HX1+E-.14, o[1]-.05, z_+.012), M["blanc"], .002)
-    nf = COL["STRUCTURE"].objects[f"Chambre_Fenetre_{k}"]; COL["STRUCTURE"].objects.unlink(nf); FI.objects.link(nf)
+for k, o in ((1, F_CH1), (2, F_CH2)): fenetre(f"Chambre_Fenetre_{k}", 'y', o, HX1+E, 1, mat="bois_rouge")
 porte("Porte_chambre", 'y', P_CH, LX, HX0, P_CH[0], -176)
 with dans("CHAMBRE - Chantier"):      # ce qui part avec les travaux
     g = .012
@@ -1254,6 +1253,9 @@ with dans("CHAMBRE - Chantier"):      # ce qui part avec les travaux
     tube("Chambre_Cable", [(HX1-.05, 1.72, .3), (HX1-.10, 1.8, .02), (HX1-.45, 1.9, .012), (HX1-.75, 2.12, .012), (HX1-.95, 2.02, .03)], .006, M["noir"], .1)
 with dans("FINITIONS (cachées)"):
     pl_chambre("Chambre_Plinthes")
+    with groupe("Chambre_Baguettes"):
+        for a, b, z0, z1 in (F_CH1, F_CH2):
+            for q in ((a-.045, a+.004, z0-.045, z1+.045), (b-.004, b+.045, z0-.045, z1+.045), (a, b, z1-.004, z1+.045), (a, b, z0-.045, z0+.004)): boite("p", (HX1-.026, q[0], q[2]), (HX1-.010, q[1], q[3]), M["bois_rouge"], .004)
     with groupe("Chambre_Prises"):
         for y_, z_ in ((2.12, .24), (2.12, .72), (4.2, .24)): boite("p", (HX1-.022, y_-.04, z_-.04), (HX1-.012, y_+.04, z_+.04), M["blanc"], .004); cyl("p", (HX1-.0235, y_, z_), .024, .003, M["peinture_gris"], 'X')
 OU = collection("CHAMBRE - Outils (cachés)", COL["CHAMBRE"], 'COLOR_03'); OU.hide_render = OU.hide_viewport = True
