@@ -84,7 +84,7 @@ PLANS = [
  (4.5, "bandes",     "bandes",  3.4, "Étape 5 :", "les bandes à joint"),
  (9,   "peint",      "peint",   7.8, "Étape 6 :", "tout en blanc"),
  (4.5, "souscouche", "sous",    3.4, "Étape 7 :", "la sous-couche"),
- (10,  "stratifie",  "lames",   8.6, "Étape 8 :", "le stratifié, lame par lame"),
+ (10,  "stratifie",  "lames",   8.6, "Étape 8 :", "pose du stratifié"),
  (4.5, "fini",       "finitions", 3, "Étape 9 :", "plinthes et baguettes"),
  (6,   "fini",       "avantapres", 0, "Le résultat :", "avant / après"),
  (4,   "fini2",      "fondu",   .5,  "Chambre terminée,", "à la pièce suivante"),
