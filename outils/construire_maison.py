@@ -1208,7 +1208,7 @@ sc.camera = CAMS["salon"]
 # ------------------------------------------------------------------ rendu
 r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y, r.resolution_percentage = 1080, 1920, 100
 r.fps = 30; sc.frame_start, sc.frame_end = 1, FIN; r.use_motion_blur = True; r.motion_blur_shutter = .35
-cy = sc.cycles; cy.samples = 64; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .03; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'
+cy = sc.cycles; cy.samples = 32; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .03; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'
 cy.max_bounces = 8; cy.diffuse_bounces = 4; cy.glossy_bounces = 4; cy.transparent_max_bounces = 16; cy.sample_clamp_indirect = 4; cy.caustics_reflective = cy.caustics_refractive = False
 r.use_persistent_data = True
 sc.view_settings.view_transform = 'AgX'
