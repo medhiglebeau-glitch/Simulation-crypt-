@@ -140,7 +140,7 @@ def image(n):
         if mode == "rouleau": dessiner_rouleau(im, p, PEINTURE[nom])
     im = im.convert("RGBA"); im.alpha_composite(TXT[k]); return im.convert("RGB").tobytes()
 if __name__ == "__main__":
-    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", SORTIE], stdin=subprocess.PIPE)
+    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:v", "libx264", "-preset", *(("medium", "-crf", "16") if os.environ.get("FINAL") else ("veryfast", "-crf", "20")), "-pix_fmt", "yuv420p", "-movflags", "+faststart", SORTIE], stdin=subprocess.PIPE)
     choix = [int(x) for x in os.environ["TEST"].split(",")] if "TEST" in os.environ else range(TOTAL)
     with Pool(max(1, os.cpu_count()-1)) as pool:
         for b in pool.imap(image, choix, chunksize=4): ff.stdin.write(b)

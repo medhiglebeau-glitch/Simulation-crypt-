@@ -27,6 +27,11 @@ def boite(nom, a, b, mat, col):
     me = D.meshes.new(nom); me.from_pydata(v, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); me.materials.append(mat)
     o = D.objects.new(nom, me); col.objects.link(o); return o
 def rendre(s, nom):
+    # REPRISE=1 : saute les images déjà faites, et permet à plusieurs calculs de se partager le travail
+    if os.environ.get("REPRISE"):
+        if os.path.exists(os.path.join(DOS, nom+".png")): return
+        try: os.close(os.open(os.path.join(DOS, nom+".encours"), os.O_CREAT | os.O_EXCL))
+        except FileExistsError: return
     r = s.render; r.threads_mode = 'FIXED'; r.threads = int(os.environ.get("COEURS", os.cpu_count())); r.resolution_percentage = PCT; s.cycles.samples = SPP; r.image_settings.media_type = 'IMAGE'; r.image_settings.file_format = 'PNG'
     r.filepath = os.path.join(DOS, nom+".png"); bpy.ops.render.render(write_still=True, scene=s.name); print("fait", nom, flush=True)
 
