@@ -109,8 +109,7 @@ PLANS = [
  (8,   "bandes",     "bandes",  6.4, "Étape 2 :", "les bandes, angles et tuyaux"),
  (12,  "couche1",    "rouleau", 10.6, "Étape 3 :", "la 1re couche"),
  (11,  "couche2",    "rouleau", 9.6, "Étape 4 :", "2e couche, une fois sec"),
- (5,   "fini",       "monte",   2.4, "Et seulement là,", "on carrelle"),
- (3,   "fini",       "suite",   0,   "Prochaine étape :", "la pose"),
+ (4,   "couche2",    "suite",   0,   "Prochaine étape :", "la pose du carrelage"),
 ]
 PEINTURE = {"primaire": (222, 178, 164), "couche1": (150, 190, 205), "couche2": (62, 132, 172)}
 ZOOM = {"degats", "entree_tache"}
@@ -136,8 +135,6 @@ def image(n):
     if mode == "fondu" and p < 1: im = Image.blend(vue(k-1, PLANS[k-1][0]+u), im, p)
     elif mode == "eau" and p < 1:
         o = ((1-XX)*1.0+YY*.35); o = (o-.25)/.95; m = np.clip((p*1.1-o)/.06, 0, 1); im = Image.composite(im, SECS[nom], Image.fromarray((np.broadcast_to(m, (H, L))*255).astype(np.uint8)))
-    elif mode == "monte" and p < 1:
-        s = p*p*(3-2*p); m = np.clip((YY-(1.05-1.1*s))/.05, 0, 1); im = Image.composite(im, FONDS[k-1], Image.fromarray((np.broadcast_to(m, (H, L))*255).astype(np.uint8)))
     elif mode in ORDRES and p < 1:
         im = Image.composite(im, FONDS[k-1], masque(mode, p, .012 if mode == "rouleau" else .02))
         if mode == "rouleau": dessiner_rouleau(im, p, PEINTURE[nom])
