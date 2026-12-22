@@ -27,6 +27,10 @@ PLANS = [
  (3.5, "haut_brut",        .4,  "Une étape", "par vidéo"),
  (4.5, "haut_fini~",    .6,  "Suis le chantier", "jusqu'au résultat"),
 ]
+# le personnage, plan par plan (voir personnage.py)
+ROLES = [None, None, None, None, "sourire", "pied", "pied", "pense", "pense", "pied", "pied", "sourire", "clin"]
+AVEC = not os.environ.get("SANS_PERSONNAGE")
+if AVEC: import personnage; assert len(ROLES) == len(PLANS)
 def ouvrir(n):
     flou = n.endswith("~"); n = n.rstrip("~")
     i = Image.open(os.path.join(AP, CH[n]+".png") if n in CH else os.path.join(FINI, n+".png")).convert("RGB").resize((L, H), Image.LANCZOS)
@@ -45,9 +49,10 @@ def image(n):
     t = n/IPS; k = int(np.searchsorted(DEB, t+1e-6, side="right")-1); u = t-DEB[k]; f = PLANS[k][2]; im = vue(k, u)
     if f and u < f: im = Image.blend(vue(k-1, PLANS[k-1][0]+u), im, u/f)
     im = im.convert("RGBA"); im.alpha_composite(TXT[k])
+    if AVEC: personnage.ajouter(im, ROLES, k, u, PLANS[k][0])
     return im.convert("RGB").tobytes()
 if __name__ == "__main__":
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:v", "libx264", "-preset", *(("medium", "-crf", "16") if os.environ.get("FINAL") else ("veryfast", "-crf", "20")), "-pix_fmt", "yuv420p", "-movflags", "+faststart", SORTIE], stdin=subprocess.PIPE)
     with Pool(max(1, os.cpu_count()-1)) as pool:
-        for b in pool.imap(image, range(TOTAL), chunksize=4): ff.stdin.write(b)
+        for b in pool.imap(image, [int(x) for x in os.environ["TEST"].split(",")] if "TEST" in os.environ else range(TOTAL), chunksize=4): ff.stdin.write(b)
     ff.stdin.close(); sys.exit(ff.wait())

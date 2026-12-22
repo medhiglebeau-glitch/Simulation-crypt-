@@ -15,7 +15,8 @@ def img(n, flou=0):
     return i.filter(ImageFilter.GaussianBlur(flou)) if flou else i
 def etiquettes(n):
     i = img(n); d = ImageDraw.Draw(i); f = F(40); pts = json.load(open(os.path.join(DOS, n+".json")))
-    pos = {"Plaque": (60, 1500), "Colle": (330, 1580), "Carreau": (720, 1500), "Joint": (800, 1180), "Étanchéité": (60, 800)}
+    pts["Plaque"][1] = 1190/H      # visible au-dessus de la pastille du personnage
+    pos = {"Plaque": (60, 1230), "Colle": (420, 1590), "Carreau": (720, 1500), "Joint": (800, 1180), "Étanchéité": (60, 800)}
     for k, (x, y) in pts.items():
         w = d.textlength(k, font=f)+44; a, b = pos[k]; a = min(a, L-70-w); x, y = x*L, y*H
         d.line([(a+w/2, b+34), (x, y)], fill=(20, 24, 28), width=5); d.ellipse([x-10, y-10, x+10, y+10], fill=(20, 24, 28))
@@ -111,7 +112,11 @@ PLANS = [
  (11,  "couche2",    "rouleau", 9.6, "Étape 4 :", "2e couche, une fois sec"),
  (4,   "couche2",    "suite",   0,   "Prochaine étape :", "la pose du carrelage"),
 ]
+# le personnage, plan par plan (voir personnage.py)
+ROLES = [None, None, "pense", "pense", "pense", "pense", "pense", "sourire", "sourire", "pied", "sourire", "sourire", "sourire", "sourire", "clin"]
 PEINTURE = {"primaire": (222, 178, 164), "couche1": (150, 190, 205), "couche2": (62, 132, 172)}
+AVEC = not os.environ.get("SANS_PERSONNAGE")
+if AVEC: import personnage; assert len(ROLES) == len(PLANS)
 ZOOM = {"degats", "entree_tache"}
 def fond(n):
     if n == "plongee": return None
@@ -138,7 +143,9 @@ def image(n):
     elif mode in ORDRES and p < 1:
         im = Image.composite(im, FONDS[k-1], masque(mode, p, .012 if mode == "rouleau" else .02))
         if mode == "rouleau": dessiner_rouleau(im, p, PEINTURE[nom])
-    im = im.convert("RGBA"); im.alpha_composite(TXT[k]); return im.convert("RGB").tobytes()
+    im = im.convert("RGBA"); im.alpha_composite(TXT[k])
+    if AVEC: personnage.ajouter(im, ROLES, k, u, duree)
+    return im.convert("RGB").tobytes()
 if __name__ == "__main__":
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-an", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:v", "libx264", "-preset", *(("medium", "-crf", "16") if os.environ.get("FINAL") else ("veryfast", "-crf", "20")), "-pix_fmt", "yuv420p", "-movflags", "+faststart", SORTIE], stdin=subprocess.PIPE)
     choix = [int(x) for x in os.environ["TEST"].split(",")] if "TEST" in os.environ else range(TOTAL)

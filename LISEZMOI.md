@@ -6,6 +6,7 @@
 | `ouverture.py` | fabrique l'ouverture de 3 secondes |
 | `polices/` | la police du titre (Inter, libre de droits) |
 | `explications/` | vidéo étanchéité : images 3D (`etancheite_images.py`), puis montage, textes et durées (`etancheite_esquisse.py`, tableau `PLANS`) |
+| `personnage/planche.png` | le carreleur. Il apparaît au montage : `explications/personnage.py`, et la ligne `ROLES` de chaque montage |
 | `outils/construire_maison.py` | reconstruit la maison d'origine. **Il écrase le .blend** : ne le lance pas si tu as modifié la maison |
 
 Il faut **Blender 5.2 ou plus récent** (gratuit, blender.org).
