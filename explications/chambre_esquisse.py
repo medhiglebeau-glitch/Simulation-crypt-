@@ -73,8 +73,8 @@ OEIL = np.array([13.0, -.85, 1.5]); FOCALE = 16/36*H
 # durée (s), image, arrivée, durée de l'arrivée (s), texte blanc, texte orange
 PLANS = [
  (3,   "fini~",      "coupe",   0,   "Cette chambre,", "tu ne vas pas la reconnaître"),
- (3.6, "plongee",    "coupe",   0,   "Dans ma maison :", "la chambre à rénover"),
- (4,   "avant",      "coupe",   0,   "Avant travaux :", "murs orange, sol gris"),
+ (3.6, "plongee",    "coupe",   0,   "Dans ma maison :", "chambre à rénover"),
+ (4,   "avant",      "coupe",   0,   "Avant travaux :", "orange et sol gris"),
  (6.5, "decape",     "arrache", 5.4, "Étape 1 :", "les murs à nu"),
  (6,   "poutres",    "poutres", 4.8, "Étape 2 :", "poutres décapées"),
  (6,   "placo",      "placo",   4.8, "Étape 3 :", "pose du placo"),
