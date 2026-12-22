@@ -10,7 +10,7 @@ FINI, PLONGEE, SORTIE = sys.argv[1:4]
 sys.argv[1:] = [FINI, SORTIE]
 from etancheite_esquisse import calque, L, H, IPS, ICI
 AP = os.path.join(ICI, "..", "apercus")
-CH = {"salon": "4-salon", "cuisine": "5-cuisine", "entree": "6-entree", "garage": "7-garage", "terrasse": "8-terrasse"}
+CH = {"salon": "4-salon", "cuisine": "5-cuisine", "entree": "6-entree", "garage": "7-garage", "terrasse": "8-terrasse", "chambre": "9-chambre"}
 # durée (s), image (~ = floue), arrivée en fondu (s), texte blanc, texte orange
 PLANS = [
  (1.4, "salon_fini~",   0,   "Voilà", "où on va"),
@@ -21,6 +21,7 @@ PLANS = [
  (2.8, "sdb_brut",      .35, "Salle de bain :", "tout est à carreler"),
  (2.8, "salon",         .35, "Salon :", "chape brute"),
  (2.8, "cuisine",       .35, "Cuisine :", "l'ancien sol saute"),
+ (3,   "chambre",       .35, "Chambre :", "tout à refaire"),
  (2.2, "entree",        .35, "Entrée :", "sol à reprendre"),
  (2.2, "garage",        .35, "Garage :", "dalle béton"),
  (2.2, "terrasse",      .35, "Terrasse :", "dalle nue"),
@@ -28,7 +29,7 @@ PLANS = [
  (4.5, "haut_fini~",    .6,  "Suis le chantier", "jusqu'au résultat"),
 ]
 # le personnage, plan par plan (voir personnage.py)
-ROLES = [None, None, None, None, "sourire", "pied", "pied", "pense", "pense", "pied", "pied", "sourire", "clin"]
+ROLES = [None, None, None, None, "sourire", "pied", "pied", "pense", "pense", "pense", "pied", "pied", "sourire", "clin"]
 AVEC = not os.environ.get("SANS_PERSONNAGE")
 if AVEC: import personnage; assert len(ROLES) == len(PLANS)
 def ouvrir(n):
