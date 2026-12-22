@@ -1,6 +1,7 @@
 """Images 3D de l'esquisse « étanchéité ». N'enregistre jamais la maison.
     blender -b -P explications/etancheite_images.py -- <dossier> <% taille> <échantillons> <plan> [<plan>...]
 plans : fini brut primaire bandes couche1 couche2 coupe_sans coupe_avec plongee
+        coupe_sans_sec coupe_avec_sec (sans eau)  degats entree_tache (ce qui arrive sans étanchéité)
 """
 import json, math, os, sys
 import bpy
@@ -59,16 +60,74 @@ def douche():
     if "plongee" in PLANS:
         etat("brut"); s.camera = D.objects["Cam_Ouverture_salle-de-bain"]; s.render.use_motion_blur = True
         for f in range(*map(int, os.environ.get("IMAGES", "1,91").split(","))): s.frame_set(f); rendre(s, f"plongee_{f:03d}")
-    if "fini" in PLANS:
+    if {"fini", "degats", "entree_tache"} & set(PLANS):
         s.frame_set(90); s.camera = cam; s.render.use_motion_blur = False
         for o in D.collections["SALLE-DE-BAIN - A CARRELER"].objects: o.data.materials[0] = D.materials[o["finition"]]
         D.collections["SALLE-DE-BAIN - Chantier"].hide_render = True; D.objects["Ampoule_SDB"].hide_render = True
         fi = D.collections["FINITIONS (cachées)"]; fi.hide_render = False
         for o in fi.objects: o.hide_render = "SDB" not in o.name
-        rendre(s, "fini")
+        if "fini" in PLANS: rendre(s, "fini")
+        if "degats" in PLANS: degats(s, c); rendre(s, "degats")
+        if "entree_tache" in PLANS: tache_entree(s, cam); rendre(s, "entree_tache")
+
+# ---------------------------------------------------------------- les dégâts
+class Noeuds:
+    """Salit un matériau existant : mélange une couleur par-dessus la sienne."""
+    def __init__(s, mat, nom): s.m = mat.copy(); s.m.name = nom; s.t = s.m.node_tree; s.p = s.t.nodes["Principled BSDF"]; s.uv = s.n("TexCoord").outputs["UV"]
+    def n(s, t, **k):
+        nd = s.t.nodes.new("ShaderNode"+t)
+        for a, v in k.items(): setattr(nd, a, v)
+        return nd
+    def math(s, op, a, b=0.0):
+        nd = s.n("Math", operation=op)
+        for i, x in enumerate((a, b)):
+            if isinstance(x, (int, float)): nd.inputs[i].default_value = x
+            else: s.t.links.new(x, nd.inputs[i])
+        return nd.outputs[0]
+    def bruit(s, ech, det=5):
+        nd = s.n("TexNoise"); nd.inputs["Scale"].default_value = ech; nd.inputs["Detail"].default_value = det; s.t.links.new(s.uv, nd.inputs["Vector"]); return nd.outputs[0]
+    def pente(s, x, a, b):
+        nd = s.n("MapRange", interpolation_type='SMOOTHSTEP'); s.t.links.new(x, nd.inputs[0]); nd.inputs[1].default_value = a; nd.inputs[2].default_value = b; return nd.outputs[0]
+    def axes(s): nd = s.n("SeparateXYZ"); s.t.links.new(s.uv, nd.inputs[0]); return nd.outputs[0], nd.outputs[1]
+    def salir(s, fac, coul):
+        e = s.p.inputs["Base Color"]; m = s.n("Mix", data_type='RGBA'); m.inputs[7].default_value = lin(coul)
+        if e.is_linked: s.t.links.new(e.links[0].from_socket, m.inputs[6])
+        else: m.inputs[6].default_value = e.default_value
+        s.t.links.new(fac, m.inputs[0]); s.t.links.new(m.outputs[2], e)
+def degats(s, c):
+    import random; rg = random.Random(5)
+    for nom in ("SDB_Douche_Mur_Nord", "SDB_Douche_Mur_Ouest", "SDB_Douche_Sol"):
+        o = D.objects[nom]; k = Noeuds(o.data.materials[0], "Dégâts "+nom); u, v = k.axes()
+        joint = next(n for n in k.t.nodes if n.type == 'TEX_BRICK').outputs["Fac"]
+        bas = 1.0 if "Sol" in nom else k.pente(k.math('ADD', v, k.math('MULTIPLY', k.bruit(1.6), -1.1)), 1.0, -.1)
+        moisi = k.math('MULTIPLY', k.pente(k.bruit(7), .42, .60), bas)
+        k.salir(k.math('MULTIPLY', moisi, .45), "#5b5a3c"); k.salir(k.math('MULTIPLY', k.math('MULTIPLY', joint, bas), .95), "#17180f")
+        k.salir(k.math('MULTIPLY', k.pente(k.bruit(38, 2), .62, .68), moisi), "#14150e"); o.data.materials[0] = k.m
+    c2 = D.collections["LUMIERES"]; trou = simple("Colle mouillée", "#5d564b", .5); car = D.materials[D.objects["SDB_Douche_Mur_Nord"]["finition"]]
+    x, y = 5.74+.0105, 8.32-.0105
+    for i, j in ((3, 3), (4, 3), (4, 4), (3, 4), (5, 3), (4, 5), (8, 1), (8, 2)):       # carreaux tombés, mur nord
+        boite("Trou", (5.74+i*.1+.002, y-.0012, -.02+j*.1+.002), (5.74+i*.1+.098, y, -.02+j*.1+.098), trou, c2)
+    for i, j in ((9, 4), (10, 4), (10, 5), (11, 4), (10, 3)):
+        boite("Trou", (x, 6.62+i*.1+.002, -.02+j*.1+.002), (x+.0012, 6.62+i*.1+.098, -.02+j*.1+.098), trou, c2)
+    vert = simple("Carreau tombé", "#7fa898", .15)
+    for i in range(11):
+        o = boite("Carreau_tombe", (-.048, -.048, 0), (.048, .048, .009), vert if i % 3 else trou, c2)
+        o.location = (rg.uniform(5.95, 6.75), rg.uniform(7.45, 8.05), .004+.006*(i % 3)); o.rotation_euler = (rg.uniform(-.12, .12), rg.uniform(-.12, .12), rg.uniform(0, 3))
+def tache_entree(s, cam):
+    """Le mur de l'entrée, juste derrière la douche."""
+    D.collections["ENTREE - Chantier"].hide_render = True
+    for o in D.collections["ENTREE - A CARRELER"].objects:
+        if "finition" in o: o.data.materials[0] = D.materials[o["finition"]]
+    D.objects["Entree_Plinthes"].hide_render = False
+    o = D.objects["Entree_Mur_Est"]; k = Noeuds(o.data.materials[0], "Mur humide"); u, v = k.axes()
+    d = k.math('SQRT', k.math('ADD', k.math('POWER', k.math('MULTIPLY', k.math('SUBTRACT', u, .85), 1.15), 2.0), k.math('POWER', k.math('MULTIPLY', v, .85), 2.0)))
+    d = k.math('ADD', d, k.math('MULTIPLY', k.math('SUBTRACT', k.bruit(2.2, 7), .5), 1.1))
+    k.salir(k.math('MULTIPLY', k.pente(d, 1.12, .95), .42), "#a88f5e"); k.salir(k.math('MULTIPLY', k.math('MULTIPLY', k.pente(d, 1.10, 1.04), k.pente(d, .93, 1.04)), .55), "#7c6238")
+    k.salir(k.math('MULTIPLY', k.math('MULTIPLY', k.pente(d, .85, .35), k.pente(k.bruit(26, 4), .52, .62)), .9), "#23241a"); o.data.materials[0] = k.m
+    cam.location = (3.72, 6.0, 1.45); cam.rotation_euler = (Vector((5.62, 7.35, .95))-cam.location).to_track_quat('-Z', 'Y').to_euler()
 
 # ---------------------------------------------------------------- la coupe du mur
-def coupe(avec):
+def coupe(avec, eau=True):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; c = s.collection
     s.render.engine = 'CYCLES'; s.cycles.use_denoising = True; s.render.resolution_x, s.render.resolution_y = 1080, 1920; s.view_settings.view_transform = 'AgX'
     w = D.worlds.new("w"); s.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = lin("#dfe4e6"); w.node_tree.nodes["Background"].inputs[1].default_value = .7
@@ -91,7 +150,7 @@ def coupe(avec):
             V = [o+(q*math.cos(t)+q2*math.sin(t))*r*2.6 for t in [2*math.pi*k/n for k in range(n)]]+[o+d*r*5]
             me.from_pydata(V, [], [(k, (k+1) % n, n) for k in range(n)]+[tuple(range(n))[::-1]]); me.materials.append(mat); c.objects.link(D.objects.new("f", me))
     xf = b+ep; y = -.035
-    for z in (.995, 2.035):
+    for z in (.995, 2.035) if eau else ():
         tube([(xf+.55, y, z+.32), (xf+.12, y, z+.05), (xf-.02, y, z), (a+(.12 if avec else .02), y, z)], .028, EAU, avec)
         if avec: tube([(a+.045, y, z-.05), (a+.045, y, z-.55)], .028, EAU)
         else:
@@ -106,9 +165,11 @@ def coupe(avec):
     bpy.context.view_layer.update()
     pts = {"Plaque": (.27, 0, .25), "Étanchéité": (.55+e/2, 0, 1.72), "Colle": ((a+b)/2, 0, .25), "Joint": (b+ep-.03, .4, .995), "Carreau": (b+ep, .4, .45)}
     if not avec: pts.pop("Étanchéité")
-    nom = "coupe_avec" if avec else "coupe_sans"
+    nom = ("coupe_avec" if avec else "coupe_sans")+("" if eau else "_sec")
     json.dump({k: (lambda q: (q.x, 1-q.y))(wv(s, cam, Vector(v))) for k, v in pts.items()}, open(os.path.join(DOS, nom+".json"), "w"))
     rendre(s, nom)
-if set(PLANS)-{"coupe_sans", "coupe_avec"}: douche()
+if any(not p.startswith("coupe") for p in PLANS): douche()
 if "coupe_sans" in PLANS: coupe(False)
 if "coupe_avec" in PLANS: coupe(True)
+if "coupe_sans_sec" in PLANS: coupe(False, False)
+if "coupe_avec_sec" in PLANS: coupe(True, False)

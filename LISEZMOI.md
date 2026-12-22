@@ -5,6 +5,7 @@
 | `maison-glebeau.blend` | la maison, avec une caméra d'ouverture par pièce |
 | `ouverture.py` | fabrique l'ouverture de 3 secondes |
 | `polices/` | la police du titre (Inter, libre de droits) |
+| `explications/` | vidéo étanchéité : images 3D (`etancheite_images.py`), puis montage, textes et durées (`etancheite_esquisse.py`, tableau `PLANS`) |
 | `outils/construire_maison.py` | reconstruit la maison d'origine. **Il écrase le .blend** : ne le lance pas si tu as modifié la maison |
 
 Il faut **Blender 5.2 ou plus récent** (gratuit, blender.org).
