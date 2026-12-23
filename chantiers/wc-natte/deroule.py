@@ -1,0 +1,14 @@
+"""Déroulé des deux animations (secondes). Lu par les images 3D et par le montage."""
+IPS = 30
+# séquence A : sur la photo du sol en bois
+COLLE = (.3, 7.3)            # la colle blanche est étalée
+LE1 = (8.3, 11.7)            # 1er lé de natte (le grand, à droite)
+LE2 = (12.2, 15.2)           # 2e lé, à gauche
+MAROUFLE = (15.7, 18.7)      # on chasse l'air à la lisseuse
+FIN_A = 19.2
+# séquence B : sur la photo de la natte. Rang 0 = au fond.
+def bande_colle(k):          # début, fin du passage de peigne du rang k
+    return (.3+1.5*k, .3+1.5*k+1.4) if k < 2 else (3.5+1.7*(k-2)+.2, 3.5+1.7*(k-2)+1.35)
+def rang(k): return 3.4+1.7*k
+POSE, DECALE = .55, .33      # durée de descente d'un carreau, écart entre deux carreaux
+FIN_B = 3.4+1.7*8+.4

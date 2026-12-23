@@ -86,3 +86,11 @@ Le carrelage prévu pour chaque surface est noté dans ses *Propriétés personn
 
 - `TOIT` porte tout le toit : bouge-le, ou masque la collection `TOIT (amovible)`.
 - Les plafonds sont transparents vus d'en haut et normaux vus d'en bas. C'est voulu.
+
+## 6. Un chantier réel : photos + animation 3D
+Dossier `chantiers/wc-natte/` : la caméra 3D est calée sur les photos, l'animation se pose sur le vrai sol.
+Les photos (`photos/photo1..3.jpg`) et les textures ne sont pas publiées sur GitHub : à garder à part.
+1. `calibrer.py` : retrouve la caméra et les cotes de la pièce (joints 60x30, coins des murs) -> `calibration.json`.
+2. `textures.py` : redresse les sols des photos et fabrique les sillons de colle.
+3. `calculer.sh <python> <dossier> <échelle %> <échantillons> <images/s>` : images 3D (relancer = reprendre). Minutage dans `deroule.py`.
+4. `montage.py <dossier images> <dossier plongée maison> <sortie.mp4>` : textes et durées dans `PLANS`.
