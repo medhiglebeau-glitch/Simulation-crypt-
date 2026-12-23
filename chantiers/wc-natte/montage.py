@@ -52,7 +52,7 @@ def cadrer(im, i, z=1., vers=None, s=0.):
     m = 160; q = marge(im, m); A[0, 2] += m; A[1, 2] += m; return q.transform((L, H), Image.AFFINE, tuple(A[:2].ravel()), Image.BICUBIC)
 def marge(im, m): return Image.fromarray(np.pad(np.asarray(im), ((m, m), (m, m), (0, 0)), "reflect"))
 PAS = 1 if os.path.exists(f"{DOS}/A_0001.png") else 2
-def anim(s, t): n = int(t*IPS+.5); n = min(n-n % PAS, int((dr.FIN_A if s == "A" else dr.FIN_B)*IPS)//PAS*PAS); return composer("AB".index(s), f"{DOS}/{s}_{n:04d}.png")
+def anim(s, t): n = int(t*IPS+.5); n = min(n-n % PAS, int((dr.FIN_A if s == "A" else dr.FIN_B)*IPS)//PAS*PAS); n = dr.image_utile(s, n); return composer("AB".index(s), f"{DOS}/{s}_{n:04d}.png")
 def zoom(im, z): w, h = L/z, H/z; return im.transform((L, H), Image.AFFINE, (1/z, 0, (L-w)/2, 0, 1/z, (H-h)/2), Image.BICUBIC)
 def maison(u): return Image.open(f"{MAISON}/plongee_{min(int(u*IPS)+1, 85):03d}.png").convert("RGB").resize((L, H), Image.LANCZOS)
 TR = .8

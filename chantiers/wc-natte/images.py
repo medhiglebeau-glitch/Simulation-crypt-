@@ -88,7 +88,7 @@ doux = lambda x: (lambda x: x*x*(3-2*x))(min(max(x, 0), 1)); part = lambda t, a:
 def peigner(p, b, q, n, bandes, t, actif):
     """Place le peigne pour une avancée q (0..1) sur n bandes : même loi que la carte d'instants."""
     k = min(int(q*n), n-1); u = q*n-k; sens = 1 if k % 2 == 0 else -1; x = X0+(X1-X0)*(u if sens > 0 else 1-u); x = min(max(x, X0+.03), X1-.03); a, c = bandes[k]; y = max((a+c)/2, Y0+.05)
-    if y+.14 > Y1: y = Y1-.15
+    fond = YC-.16+(Y1-YC)*doux((x-XC-.03)/.18); y = min(y, fond)          # contourne le coffrage des WC
     placer(p, x, y, .004, sens, 35, actif); b.hide_render = not actif; b.location = (x+sens*.022, y, .010); b.scale = (.020*(1-.45*u), .125, .016*(1-.45*u))
 # ------------------------------------------------------------------ scènes
 capteur()
@@ -139,7 +139,7 @@ else:
     FIN = dr.FIN_B
 # ------------------------------------------------------------------ calcul
 pas = dr.IPS//int(os.environ.get("IPSRENDU", dr.IPS)); N = [int(x) for x in RESTE[0].split(",")] if RESTE else range(0, int(FIN*dr.IPS)+1, pas)
-for n in N:
+for n in sorted({dr.image_utile(SEQ, n) for n in N}):
     f = f"{DOS}/{SEQ}_{n:04d}.png"; verrou = f[:-4]+".encours"
     if os.environ.get("REPRISE"):
         if os.path.exists(f): continue
