@@ -35,9 +35,9 @@ PLANS = [
  (3,   "p1",         "En vrai :",        "la natte est posée",        "sourire"),
  (3.3, ("B", 0),     "Étape 3 :",        "la colle grise",            "sourire"),
  (dr.FIN_B-3.3, ("B", 3.3), "Étape 4 :", "le carrelage, rang par rang", "sourire"),
- (3,   "p2",         "En vrai :",        "carrelé et joints faits",  "sourire"),
+ (3,   "p2",         "En vrai :",        "posé et jointé",           "sourire"),
  (6,   "avantapres", "Le résultat :",    "avant / après",             None),
- (3,   "p2",         "Et voilà :",       "du carrelage sur du bois", "clin"),
+ (3,   "p2",         "Du carrelage",     "sur un sol en bois !",     "clin"),
 ]
 ROLES = [p[4] for p in PLANS]; DEB = np.cumsum([0]+[p[0] for p in PLANS]); TOTAL = round(DEB[-1]*IPS); doux = lambda x: (lambda u: u*u*(3-2*u))(min(max(x, 0), 1))
 # recalage d'une photo sur l'autre (coins du coffrage + bas des murs)
