@@ -12,7 +12,11 @@ def bande_colle(k):          # début, fin du passage de peigne du rang k
 def rang(k): return 3.4+1.7*k
 POSE, DECALE = .55, .33      # durée de descente d'un carreau, écart entre deux carreaux
 FIN_B = 3.4+1.7*8+.4
-FIXES = {"A": [(COLLE[1]+.06, LE1[0]-.01), (LE1[1], LE2[0]-.01), (LE2[1], MAROUFLE[0]), (MAROUFLE[1], FIN_A)], "B": [(rang(7)+DECALE*3+POSE+.02, FIN_B)]}      # rien ne bouge
+# séquence C : les joints, sur le carrelage posé
+JOINT = (.3, 4.5)            # la taloche étale le joint sur les carreaux
+EPONGE = (5.1, 8.7)          # l'éponge enlève le surplus
+FIN_C = 9.4
+FIXES = {"A": [(COLLE[1]+.06, LE1[0]-.01), (LE1[1], LE2[0]-.01), (LE2[1], MAROUFLE[0]), (MAROUFLE[1], FIN_A)], "B": [(rang(7)+DECALE*3+POSE+.02, FIN_B)], "C": []}      # rien ne bouge
 def image_utile(s, n):       # numéro de l'image à calculer (ou à relire) pour l'image n
     for a, b in FIXES[s]:
         i, j = int(a*IPS)+1, int(b*IPS)

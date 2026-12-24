@@ -1,5 +1,5 @@
 """Images 3D (fond transparent) posées sur les photos du chantier.
-    <python avec bpy> chantiers/wc-natte/images.py -- <dossier> <échelle %> <échantillons> A|B [n1,n2,... | pas de]
+    <python avec bpy> chantiers/wc-natte/images.py -- <dossier> <échelle %> <échantillons> A|B|C [n1,n2,... | pas de]
 IPSRENDU=15 : une image sur deux. REPRISE=1 : saute les images déjà faites. La caméra est celle de la photo.
 """
 import bpy, math, os, random, sys
@@ -118,7 +118,7 @@ if SEQ == "A":
         placer(lis, X0+.05+(X1-X0-.10)*(u if se > 0 else 1-u), min(1.62, Y1-larg*(k+.5)), .0080, se, 48, 0 < p < 1)
     FIN = dr.FIN_A
 else:
-    t_colle = colle("colle_grise", .0048); BA = [(1.8-.3*k, (2.2 if k == 0 else 2.1-.3*k)) for k in range(8)]; pg = outil(True); bl = tas(matiere("tas", coul=(.27, .265, .255)))
+    t_colle = colle("colle_grise", .0048) if SEQ == "B" else None; BA = [(1.8-.3*k, (2.2 if k == 0 else 2.1-.3*k)) for k in range(8)]; pg = outil(True); bl = tas(matiere("tas", coul=(.27, .265, .255)))
     top, cote, cx = matiere("carreau", tex="carreaux.png"), matiere("tranche", coul=(.20, .175, .15)), []
     for k in range(8):
         a, b = 1.8-.3*k, min(2.1-.3*k, YB-.003); axe = 0. if (6-k) % 2 == 0 else .3; xs = sorted({X0+.003, X1-.003}|{axe+.6*j for j in range(-3, 4) if X0+.02 < axe+.6*j < X1-.02}); n = 0
@@ -137,6 +137,53 @@ else:
             p = (t-t0)/dr.POSE; ob.hide_render = p < 0; e = 1-(1-min(max(p, 0), 1))**2.6
             ob.location = c+Vector((0, -.22*(1-e), .42*(1-e))); ob.rotation_euler = (.42*(1-e), .05*(1-e), 0)
     FIN = dr.FIN_B
+if SEQ == "C":                       # carreaux tous posés ; tout le joint tient dans une image du sol redessinée à chaque instant
+    r.use_persistent_data = False                                               # sinon l'image du joint reste figée
+    for q in [bl, *pg.children]: q.hide_render = True
+    sol = [[(XC+.002, X1-.002, YC, Y1-.002), (X0+.002, X1-.002, Y0, YC)]]
+    def plaque(nom, z, mat):
+        v, f = [], []
+        for a, b, c, d_ in sol[0]: k = len(v); v += [(a, c, z), (b, c, z), (b, d_, z), (a, d_, z)]; f.append((k, k+1, k+2, k+3))
+        return maillage(nom, v, f, mat, [uvsol(x, y) for x, y, _ in v])
+    plaque("fond_colle", .0011, matiere("fond_colle", tex="colle_grise.png"))
+    for ob, c, _ in cx: ob.location = c
+    from scipy.ndimage import gaussian_filter, zoom as agrandir
+    from PIL import Image
+    ny, nx = round((Y1-Y0)/MM), round((X1-X0)/MM); gx, gy = np.meshgrid(X0+(np.arange(nx)+.5)*MM, Y1-(np.arange(ny)+.5)*MM); rn = np.random.default_rng(4)
+    def bruit(sy, sx): b = gaussian_filter(rn.standard_normal((ny//4+2, nx//4+2)), (sy/4, sx/4)); b = agrandir(b/b.std(), 4, order=1)[:ny, :nx]; return b.astype(np.float32)
+    NJ, LJ = 8, (Y1-Y0)/8
+    def carte(b):                    # instant (0..1) où l'outil passe sur chaque point : allers-retours du fond vers la porte
+        k = np.clip(np.floor((Y1-gy+b)/LJ), 0, NJ-1); u = np.clip((gx-X0+b*.5)/(X1-X0), 0, 1); return ((k+np.where(k % 2 == 0, u, 1-u))/NJ).astype(np.float32)
+    T1, T2 = carte(.007*bruit(12, 12)), carte(.006*bruit(9, 9))
+    kb = np.clip(np.floor((Y1-gy)/LJ), 0, NJ-1); ra = np.hypot(gx-np.where(kb % 2 == 0, -1.1, 1.1), gy-(Y1-LJ*(kb+.1))); f1 = gaussian_filter(rn.standard_normal(4000), 5); f1 /= f1.std()
+    traine = np.clip(.66+.05*f1[np.clip((ra*1000+kb*131).astype(int), 0, 3999)]+.09*bruit(45, 45)+.03*bruit(4, 4), .40, .90)      # traces en arc, carreaux devinés dessous
+    ligne = np.zeros((ny, nx), np.float32)                                      # les joints : tout ce qui n'est pas carreau
+    dedans = np.zeros((ny, nx), bool)
+    for ob, c, _ in cx: vs = np.array([(ob.matrix_basis @ v.co)[:2] for v in ob.data.vertices])+0; x0, y0 = vs.min(0); x1, y1 = vs.max(0); dedans |= (gx > x0-.0002) & (gx < x1+.0002) & (gy > y0-.0002) & (gy < y1+.0002)
+    ligne = np.clip(gaussian_filter((~dedans).astype(np.float32), .6)*1.5, 0, 1)
+    ph = np.asarray(Image.open(f"{TEX}/carreaux.png").convert("RGB").resize((nx, ny))).astype(np.float32)/255; lum = ph.mean(-1); zone = (gaussian_filter((~dedans).astype(np.float32), 2) > .1) & (gy < 1.7) & (abs(gx) < .7); teinte = np.median(ph[zone & (lum < np.percentile(lum[zone], 25))], 0)
+    print("teinte du joint", (teinte*255).round(), flush=True); FRAIS = np.array([84, 78, 72])/255; grain = (1+.05*bruit(2, 2))[..., None]
+    IMJ = bpy.data.images.new("joint", nx, ny, alpha=True, float_buffer=False); IMJ.alpha_mode = "CHANNEL_PACKED"
+    m = matiere("joint", coul=(1, 1, 1)); n_, l_ = m.node_tree.nodes, m.node_tree.links; tx = n_.new("ShaderNodeTexImage"); tx.image = IMJ; tx.interpolation = "Linear"; tx.extension = "EXTEND"; tr = n_.new("ShaderNodeBsdfTransparent"); mx = n_.new("ShaderNodeMixShader"); df = next(x for x in n_ if x.type == "BSDF_DIFFUSE"); ou = next(x for x in n_ if x.type == "OUTPUT_MATERIAL")
+    l_.new(tx.outputs[0], df.inputs[0]); l_.new(tx.outputs[1], mx.inputs[0]); l_.new(tr.outputs[0], mx.inputs[1]); l_.new(df.outputs[0], mx.inputs[2]); l_.new(mx.outputs[0], ou.inputs[0]); plaque("joint", .0085, m)
+    # taloche en caoutchouc et éponge
+    noir, orange, jaune = matiere("caoutchouc", coul=(.035, .035, .04)), matiere("manche2", coul=(.75, .20, .03)), matiere("eponge", coul=(.80, .50, .06), bruit=(90, (.90, .66, .16)))
+    tal = bpy.data.objects.new("taloche", None); col.objects.link(tal); obs = [boite("semelle", (0, -.14, 0), (.012, .14, .11), noir), boite("plaque", (.012, -.135, .004), (.018, .135, .106), matiere("alu", coul=(.6, .6, .62)))]
+    for y in (-.05, .05): obs.append(boite("patte2", (.018, y-.008, .048), (.052, y+.008, .062), noir))
+    bpy.ops.mesh.primitive_cylinder_add(radius=.016, depth=.15, vertices=32, location=(.060, 0, .055), rotation=(math.pi/2, 0, 0)); c = bpy.context.object; c.data.materials.append(orange); c.data.polygons.foreach_set("use_smooth", [True]*len(c.data.polygons)); obs.append(c)
+    for q in obs: q.parent = tal
+    epo = bpy.data.objects.new("eponge", None); col.objects.link(epo); q = boite("mousse", (-.075, -.12, 0), (.075, .12, .058), jaune); bv = q.modifiers.new("b", "BEVEL"); bv.width = .014; bv.segments = 5; q.parent = epo
+    pate = tas(matiere("pate", coul=tuple(float(x)**2.2 for x in FRAIS)))
+    def ou_est(q): k = min(int(q*NJ), NJ-1); u = q*NJ-k; s_ = 1 if k % 2 == 0 else -1; x = X0+(X1-X0)*(u if s_ > 0 else 1-u); return k, u, s_, x
+    def bord(x, y, d=.15): return min(max(y, Y0+.05), YC-d+(Y1-YC)*doux((x-XC-.03)/.18))
+    def etat(t):
+        a, b = part(t, dr.JOINT), part(t, dr.EPONGE); q1, q2 = min(max(a, 0), 1), min(max(b, 0), 1)
+        mis = np.ones_like(T1) if a >= 1 else (T1 <= q1)*float(a > 0); reste = np.ones_like(T1) if b <= 0 else np.where(T2 > q2, 1, .16*np.clip(1-((b-T2)*(dr.EPONGE[1]-dr.EPONGE[0]))/.7, 0, 1))
+        film = mis*reste*traine; al = np.maximum(film, mis*ligne); part_l = np.where(film > 0, np.clip(film, 0, 1), 0)[..., None]*(reste[..., None] > .5)
+        rgb = np.clip((FRAIS*part_l+teinte*(1-part_l))*grain, 0, 1); px = np.concatenate([rgb, al[..., None]], -1).astype(np.float32)[::-1]; IMJ.pixels.foreach_set(px.ravel()); IMJ.update()
+        vis = 0 < a < 1; k, u, s_, x = ou_est(q1); y = bord(x, Y1-LJ*(k+.5)); x = min(max(x, X0+.04), X1-.04); placer(tal, x, y, .0088, s_, 42, vis); pate.hide_render = not vis; pate.location = (x+s_*.020, y, .013); pate.scale = (.018, .125, .013)
+        vis = 0 < b < 1; k, u, s_, x = ou_est(q2); y = bord(x, Y1-LJ*(k+.5)); epo.matrix_world = Matrix.Translation((min(max(x, X0+.09), X1-.09), y, .0088))@Matrix.Rotation(.12*math.sin(t*9), 4, "Z"); epo.children[0].hide_render = not vis
+    FIN = dr.FIN_C
 # ------------------------------------------------------------------ calcul
 pas = dr.IPS//int(os.environ.get("IPSRENDU", dr.IPS)); N = [int(x) for x in RESTE[0].split(",")] if RESTE else range(0, int(FIN*dr.IPS)+1, pas)
 for n in sorted({dr.image_utile(SEQ, n) for n in N}):

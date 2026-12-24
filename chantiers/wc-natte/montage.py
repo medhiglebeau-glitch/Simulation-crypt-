@@ -35,6 +35,8 @@ PLANS = [
  (3,   "p1",         "En vrai :",        "la natte est posée",        "sourire"),
  (3.3, ("B", 0),     "Étape 3 :",        "la colle grise",            "sourire"),
  (dr.FIN_B-3.3, ("B", 3.3), "Étape 4 :", "le carrelage, rang par rang", "sourire"),
+ (4.7, ("C", 0),     "Étape 5 :",        "les joints",                "sourire"),
+ (dr.FIN_C-4.7, ("C", 4.7), "On nettoie", "à l'éponge",              "sourire"),
  (3,   "p2",         "En vrai :",        "posé et jointé",           "sourire"),
  (6,   "avantapres", "Le résultat :",    "avant / après",             None),
  (3,   "p2",         "Du carrelage",     "sur un sol en bois !",     "clin"),
@@ -51,8 +53,9 @@ def cadrer(im, i, z=1., vers=None, s=0.):
     if s > 0: A = np.r_[affine(PTS[i]*(1-s)+PTS[j]*s, PTS[i]), [[0, 0, 1]]]@A
     m = 160; q = marge(im, m); A[0, 2] += m; A[1, 2] += m; return q.transform((L, H), Image.AFFINE, tuple(A[:2].ravel()), Image.BICUBIC)
 def marge(im, m): return Image.fromarray(np.pad(np.asarray(im), ((m, m), (m, m), (0, 0)), "reflect"))
+SUR = {"A": 0, "B": 1, "C": 1}; FINS = {"A": dr.FIN_A, "B": dr.FIN_B, "C": dr.FIN_C}      # photo qui porte chaque séquence, fin
 PAS = 1 if os.path.exists(f"{DOS}/A_0001.png") else 2
-def anim(s, t): n = int(t*IPS+.5); n = min(n-n % PAS, int((dr.FIN_A if s == "A" else dr.FIN_B)*IPS)//PAS*PAS); n = dr.image_utile(s, n); return composer("AB".index(s), f"{DOS}/{s}_{n:04d}.png")
+def anim(s, t): n = int(t*IPS+.5); n = min(n-n % PAS, int(FINS[s]*IPS)//PAS*PAS); n = dr.image_utile(s, n); return composer(SUR[s], f"{DOS}/{s}_{n:04d}.png")
 def zoom(im, z): w, h = L/z, H/z; return im.transform((L, H), Image.AFFINE, (1/z, 0, (L-w)/2, 0, 1/z, (H-h)/2), Image.BICUBIC)
 def maison(u): return Image.open(f"{MAISON}/plongee_{min(int(u*IPS)+1, 85):03d}.png").convert("RGB").resize((L, H), Image.LANCZOS)
 TR = .8
@@ -65,7 +68,7 @@ def fond(k, u):
         return im if u < f else Image.blend(zoom(im, 1+.8*(u-f)/.45), cadrer(PHOTO[0], 0, 1.30-.12*doux((u-f)/.45)), doux((u-f)/.45))
     if src == "p0": return cadrer(PHOTO[0], 0, 1+.18*(1-doux(u/1.2)))
     if src in ("p1", "p2") and k < len(PLANS)-1:                    # l'animation se fond dans la vraie photo, au même point de vue
-        i = int(src[1]); s, a = ("A", dr.FIN_A) if i == 1 else ("B", dr.FIN_B); e = doux(u/TR); fin = duree-.5
+        i = int(src[1]); s, a = ("A", dr.FIN_A) if i == 1 else ("C", dr.FIN_C); e = doux(u/TR); fin = duree-.5
         if e < 1: return Image.blend(cadrer(anim(s, a), i-1, 1, i, e), cadrer(PHOTO[i], i, 1, i-1, 1-e), e)
         return Image.blend(PH[1], cadrer(BASE[1], 1), doux((u-fin)/.4)) if i == 1 and u > fin else cadrer(PHOTO[i], i)
     if src == "p2": return cadrer(PHOTO[2], 2, 1+.05*doux(u/duree))
@@ -76,7 +79,7 @@ def fond(k, u):
             for t, cx in (("Après", x-150), ("Avant", x+150)):
                 if 80 < cx < L-80: d.rounded_rectangle([cx-95, 1500, cx+95, 1580], 18, fill=(20, 24, 28)); d.text((cx, 1540), t, font=F(48), fill=OR if t == "Après" else BL, anchor="mm")
         return im
-    return cadrer(anim(src[0], src[1]+u), "AB".index(src[0]))
+    return cadrer(anim(src[0], src[1]+u), SUR[src[0]])
 if __name__ == "__main__": PH = {1: cadrer(PHOTO[1], 1)}
 def image(n):
     t = n/IPS; k = int(np.searchsorted(DEB, t+1e-6, side="right")-1); u = t-DEB[k]; im = fond(k, u).convert("RGBA"); im.alpha_composite(TXT[k]); personnage.ajouter(im, ROLES, k, u, PLANS[k][0]); return im.convert("RGB").tobytes()
