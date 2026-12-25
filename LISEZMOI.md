@@ -94,3 +94,7 @@ Les photos (`photos/photo1..3.jpg`) et les textures ne sont pas publiées sur Gi
 2. `textures.py` : redresse les sols des photos et fabrique les sillons de colle.
 3. `calculer.sh <python> <dossier> <échelle %> <échantillons> <images/s>` : images 3D (relancer = reprendre). Minutage dans `deroule.py`.
 4. `montage.py <dossier images> <dossier plongée maison> <sortie.mp4>` : textes et durées dans `PLANS`.
+
+### Chambre : ragréage puis carrelage imitation bois
+Dossier `chantiers/chambre-lames/`. Tout ce qui est plat (ragréage, colle, lames, joints) est posé en perspective sur la photo, seuls les outils sont calculés en 3D : environ 10 minutes au lieu de 6 heures.
+`calibrer.py`, puis `textures.py`, puis `outils3d.py -- <dossier>` (python avec bpy), puis `montage.py <dossier> <dossier plongée maison> <sortie.mp4>`. Minutage dans `deroule.py`, textes dans `PLANS`.
