@@ -48,6 +48,9 @@ PTS = [reperes(i) for i in range(3)]
 def homo(a, b): return cv2.findHomography(np.float32(a), np.float32(b), 0)[0]
 def passer(im, i, j, e):             # image i déformée d'une fraction e vers le point de vue j
     return im if e <= 0 else cv2.warpPerspective(im, homo(PTS[i], PTS[i]*(1-e)+PTS[j]*e), (L, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+def fondu(a, i, b, j, e):            # a (vue i) devient b (vue j) ; là où l'une n'a pas d'image, l'autre la remplace
+    def vue(im, x, y, f): m = np.zeros((H, L), np.float32); m[3:-3, 3:-3] = 1; m = cv2.warpPerspective(m, homo(PTS[x], PTS[x]*(1-f)+PTS[y]*f), (L, H)) if f > 0 else np.ones((H, L), np.float32); m = np.pad(m, 60, mode="edge"); return passer(im, x, y, f).astype(np.float32), np.clip(cv2.blur(cv2.erode(m, np.ones((61, 61))), (61, 61)), 0, 1)[60:-60, 60:-60]
+    (a, ma), (b, mb) = vue(a, i, j, e), vue(b, j, i, 1-e); wa, wb = (1-e)*ma+1e-4, e*mb+1e-4; w = (wb/(wa+wb))[..., None]; return np.clip(a*(1-w)+b*w, 0, 255).astype(np.uint8)
 def zoom(im, z, cy=.6): return cv2.warpAffine(im, np.array([[z, 0, (1-z)*L/2], [0, z, (1-z)*H*cy]]), (L, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 melange = lambda a, b, e: cv2.addWeighted(a, 1-e, b, e, 0)
 def maison(u): return cv2.resize(cv2.imread(f"{MAISON}/plongee_{min(int(u*IPS), NP-1)+N0:03d}.png"), (L, H), interpolation=cv2.INTER_LANCZOS4)
@@ -56,7 +59,7 @@ if __name__ == "__main__":
     an.S = an.preparer(); PH = [np.clip(p, 0, 255).astype(np.uint8) for p in an.S.photo]; TXT = [calque(p[2], p[3]) for p in PLANS]; FLOU = cv2.GaussianBlur(PH[2], (0, 0), 26)
 AV = {}
 def avant():                         # le départ vu depuis le point de vue de la photo finale
-    if 0 not in AV: AV[0] = passer(PH[0], 0, 2, 1.)
+    if 0 not in AV: A = np.array([[ECH[0], 0, -GAUCHE[0]*ECH[0]], [0, ECH[0], 0], [0, 0, 1.]]); AV[0] = cv2.warpPerspective(photo(0), homo(PTS[0], PTS[2])@A, (L, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
     return AV[0]
 TR = .8
 def fond(k, u):
@@ -66,9 +69,9 @@ def fond(k, u):
         im = maison(u*.86); e = doux((u-duree+.45)/.45); return im if e <= 0 else melange(zoom(im, 1+.8*e, .5), zoom(PH[0], 1.30-.12*e), e)
     if src == "p0": return zoom(PH[0], 1+.18*(1-doux(u/1.2)))
     if src == "p1":
-        e = doux(u/TR); return PH[1] if e >= 1 else melange(passer(an.image_a(dr.FIN_A, DOS), 0, 1, e), passer(PH[1], 1, 0, 1-e), e)
+        e = doux(u/TR); return PH[1] if e >= 1 else fondu(an.image_a(dr.FIN_A, DOS), 0, PH[1], 1, e)
     if src == "p2" and k < len(PLANS)-1:
-        e = doux(u/TR); return PH[2] if e >= 1 else melange(passer(an.image_b(dr.FIN_B, DOS), 1, 2, e), passer(PH[2], 2, 1, 1-e), e)
+        e = doux(u/TR); return PH[2] if e >= 1 else fondu(an.image_b(dr.FIN_B, DOS), 1, PH[2], 2, e)
     if src == "p2": return zoom(PH[2], 1+.05*doux(u/duree))
     if src == "avantapres":
         im = PH[2].copy(); x = int(L*(1-.94*doux((u-.4)/1.7)+.94*doux((u-3.2)/1.9))); im[:, x:] = avant()[:, x:]; im = Image.fromarray(im[..., ::-1]); d = ImageDraw.Draw(im)
