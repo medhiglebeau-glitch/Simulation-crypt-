@@ -83,14 +83,14 @@ DEC = {"wc": -.078}
 def cadre(n, z=1.): p, c, l = CAMS[n]; return Vector(p), vers(p, c), l*z, DEC.get(n, 0.)
 def poser(p, q, l, d=0.): cd.shift_x = d; cam.location = p; cam.rotation_quaternion = q; cd.lens = l; s.camera = cam
 doux = lambda u: (lambda x: x*x*x*(x*(6*x-15)+10))(min(max(u, 0), 1))
-def vol(a, b, haut, plonge):
+def vol(a, b, haut, plonge, arrive=1.):
     """D'une pièce à l'autre : si haut, la caméra passe au-dessus des murs en regardant vers le bas."""
     (pa, qa, la, da), (pb, qb, lb, db) = a, b
     def f(u):
-        u = min(max(u, 0), 1); k = doux(u); p = pa.lerp(pb, k); q = qa.slerp(qb, k); l = la+(lb-la)*k
+        u = min(max(u, 0), 1); k = doux(u/arrive); p = pa.lerp(pb, k); q = qa.slerp(qb, k); l = la+(lb-la)*k
         if haut:
             c = math.sin(math.pi*u)**2; p = p+Vector((0, 0, haut*c)); d = q@Vector((0, 0, -1)); h = Vector((d.x, d.y, 0)).normalized(); i0 = math.asin(max(-1, min(1, d.z)))
-            i = i0+(-math.radians(plonge)-i0)*math.sin(math.pi*u)**.9; q = (h*math.cos(i)+Vector((0, 0, math.sin(i)))).to_track_quat('-Z', 'Y')
+            i = i0+(-math.radians(plonge)-i0)*c; q = (h*math.cos(i)+Vector((0, 0, math.sin(i)))).to_track_quat('-Z', 'Y')
         return p, q, l, da+(db-da)*k
     return f
 def rendre(nom, pct=None, spp=None):
@@ -167,7 +167,7 @@ s.frame_set(90); bpy.context.view_layer.update(); toit_invisible()
 Z = M.ZOOM
 if "vol_mur" in TRAVAUX: etat("10"); animer("mur", M.VOL_MUR, vol(cadre("douche", Z["douche"]), cadre("murs"), 0, 0))
 if "vol_salon" in TRAVAUX: etat("10", "30"); animer("salon", M.VOL_SALON, vol(cadre("murs", Z["murs"]), cadre("salon"), 3.2, 58))
-if "vol_wc" in TRAVAUX: etat("10", "30", "120"); regle(.001); animer("wc", M.VOL_WC, vol(cadre("salon", Z["salon"]), cadre("wc"), 3.0, 58))
+if "vol_wc" in TRAVAUX: etat("10", "30", "120"); regle(.001); animer("wc", M.VOL_WC, vol(cadre("salon", Z["salon"]), cadre("wc"), 3.0, 58, .86))
 if "fixes" in TRAVAUX or "essai" in TRAVAUX:
     P_, Q_ = (110, 72) if "fixes" in TRAVAUX else (PCT, SPP); camera_json()
     for c, e_, n in (("douche", ("nu",), "douche_nu"), ("douche", ("10",), "douche_10"), ("murs", ("10",), "murs_nu"), ("murs", ("10", "30"), "murs_30"), ("salon", ("10", "30"), "salon_nu"), ("salon", ("10", "30", "60"), "salon_60"),

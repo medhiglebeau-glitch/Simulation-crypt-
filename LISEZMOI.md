@@ -98,3 +98,15 @@ Les photos (`photos/photo1..3.jpg`) et les textures ne sont pas publiées sur Gi
 ### Chambre : ragréage puis carrelage imitation bois
 Dossier `chantiers/chambre-lames/`. Tout ce qui est plat (ragréage, colle, lames, joints) est posé en perspective sur la photo, seuls les outils sont calculés en 3D : environ 10 minutes au lieu de 6 heures.
 `calibrer.py`, puis `textures.py`, puis `outils3d.py -- <dossier>` (python avec bpy), puis `montage.py <dossier> <dossier plongée maison> <sortie.mp4>`. Minutage dans `deroule.py`, textes dans `PLANS`.
+
+## 7. « Petit ou grand carreau » (`chantiers/choix-formats/`)
+
+Vidéo de 55 s, sans audio, tournée dans la maison (douche, murs, salon, petits WC).
+
+    chantiers/choix-formats/calculer.sh <python avec bpy> rendus/choix-formats
+    python chantiers/choix-formats/montage.py rendus/choix-formats videos/choix-formats.mp4
+
+- `minutage.py` : tous les temps et les cotes. `scene.py` : la 3D. `montage.py` : pose des carreaux, eau, titres.
+- Relancer `calculer.sh` reprend là où il s'est arrêté ; pour refaire une image, l'effacer d'abord.
+- Pour contrôler quelques instants sans tout monter : `TEST=1,5.5,42 python montage.py <dossier> planche.png`.
+- Changer un titre ou un texte ne demande que le montage, pas de nouveau calcul 3D.

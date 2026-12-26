@@ -148,7 +148,7 @@ def projz():
 # ------------------------------------------------------------------ habillage
 @functools.lru_cache(None)
 def titre(blanc, orange):
-    voile = 0 if "chez" in orange else .62; y = np.linspace(1, 0, H); a = np.clip((y-.60)/.26, 0, 1); a = a*a*(3-2*a)*voile*255; c = np.zeros((H, L, 4), np.uint8); c[..., 3] = a[:, None]; c = Image.fromarray(c); f = F(96)
+    voile = 0 if "chez" in orange else .42 if "osez" in orange else .62; y = np.linspace(1, 0, H); a = np.clip((y-.60)/.26, 0, 1); a = a*a*(3-2*a)*voile*255; c = np.zeros((H, L, 4), np.uint8); c[..., 3] = a[:, None]; c = Image.fromarray(c); f = F(96)
     li = [(x, k) for x, k in ((blanc, BL), (orange, OR)) if x]; o = Image.new("RGBA", (L, H)); q = ImageDraw.Draw(o)
     for i, (x, _) in enumerate(li):
         assert q.textlength(x, font=f) <= L-100, x; q.text((L/2, 178+i*111), x, font=f, fill=(0, 0, 0, 200), anchor="ma")
@@ -201,7 +201,7 @@ def fin(t):
     q.text((540, 690), "Votre projet", font=F(104), fill=BL, anchor="mm"); im = Image.alpha_composite(im, opacite(d, doux((u-.25)/.35))); coller(im, pastille("06 61 86 05 22", 82, (255, 128, 20, 255)), 540, 880, rampe(u, .5, .95))
     d = Image.new("RGBA", (L, H)); q = ImageDraw.Draw(d); q.text((540, 1060), "EURL Glebeau · Père et Fils", font=F(54), fill=BL, anchor="mm"); q.text((540, 1150), "Carreleur · Lusanger (44)", font=F(48), fill=(232, 234, 236), anchor="mm"); return Image.alpha_composite(im, opacite(d, doux((u-.8)/.4)))
 def wc(t):
-    y0 = 715; e = doux(rampe(t, *M.PARTAGE)); a = cadrer(pose("wc20").image(t)); im = a.copy(); d = round(y0*e); im[:H-d] = a[d:]; yb = round(H-960*e)
+    y0 = 684; e = doux(rampe(t, *M.PARTAGE)); a = cadrer(pose("wc20").image(t)); im = a.copy(); d = round(y0*e); im[:H-d] = a[d:]; yb = round(H-960*e)
     if e > 0: b = cadrer(pose("wc60").image(t)); im[yb:] = b[y0:y0+H-yb]; im[max(yb-4, 0):yb+4] = 255
     im = Image.fromarray(im).convert("RGBA"); p = rampe(t, M.PARTAGE[1]-.1, M.PARTAGE[1]+.3); coller(im, pastille("20x20", 58), 160, 880, p); coller(im, pastille("60x60", 58, (255, 128, 20, 255)), 160, 1040, p); return im
 def base(t, k):
