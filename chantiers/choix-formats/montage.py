@@ -222,7 +222,7 @@ def image(k):
     i = next(i for i in range(len(PLANS)) if DEB[i] <= t+1e-6 < DEB[i+1]); u = t-DEB[i]; _, b, o, _ = PLANS[i]; e = doux(u/.22) if i else 1
     if e < 1 and PLANS[i-1][1] is not None: im = Image.alpha_composite(im, opacite(titre(*PLANS[i-1][1:3]), 1-e))
     if b is not None: im = Image.alpha_composite(im, opacite(titre(b, o), e))
-    if 35.7 <= t < 38: coller(im, pastille("Règle de 2 m", 48), 700, 1475, rampe(t, 35.7, 36.05)*(1-rampe(t, 37.7, 37.95)))
+    if 35.7 <= t < 38: coller(im, pastille("Règle de 2 m", 48), 700, 1420, rampe(t, 35.7, 36.05)*(1-rampe(t, 37.7, 37.95)))
     personnage.ajouter(im, ROLES, i, u+(1 if i == 0 else 0), DEB[i+1]-DEB[i]+(1 if i == 0 else 0)); return im.convert("RGB")
 def octets(k): return image(k).tobytes()
 if __name__ == "__main__":

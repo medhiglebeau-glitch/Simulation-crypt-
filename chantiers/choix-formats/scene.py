@@ -133,7 +133,7 @@ def cadrer_bord(pts, m=.015):
     bpy.context.view_layer.update(); c = [wv(s, cam, Vector(p)) for p in pts]; r.use_border = True; r.use_crop_to_border = False
     r.border_min_x, r.border_max_x = max(0, min(p.x for p in c)-m), min(1, max(p.x for p in c)+m); r.border_min_y, r.border_max_y = max(0, min(p.y for p in c)-m), min(1, max(p.y for p in c)+m)
 # ------------------------------------------------------------------ la règle de 2 m, posée sur les 120x120
-RX, RY, RA = 6.62, 2.72, math.radians(108)
+RX, RY, RA = 6.25, 2.75, math.radians(112)
 def regle(z):
     o = D.objects.get("Regle_2m")
     if not o:
