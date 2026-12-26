@@ -98,7 +98,7 @@ def rendre(nom, pct=None, spp=None):
         if os.path.exists(f"{DOS}/{nom}.png") or os.path.exists(f"{DOS}/{nom}.exr"): return
         try: os.close(os.open(f"{DOS}/{nom}.encours", os.O_CREAT | os.O_EXCL))
         except FileExistsError: return
-    r.resolution_percentage = pct or PCT; s.cycles.samples = spp or SPP; r.image_settings.file_format = 'PNG'; r.filepath = f"{DOS}/{nom}.png"; bpy.ops.render.render(write_still=True); print("fait", nom, flush=True)
+    bpy.context.view_layer.update(); spots(); r.resolution_percentage = pct or PCT; s.cycles.samples = spp or SPP; r.image_settings.file_format = 'PNG'; r.filepath = f"{DOS}/{nom}.png"; bpy.ops.render.render(write_still=True); print("fait", nom, flush=True)
 def numeros(a, b): i = os.environ.get("IMAGES"); n = range(round(a*M.IPS), round(b*M.IPS)); return [k for k in n if k in range(*map(int, i.split(",")))] if i else n
 def pose_flou(f, u, du):        # clés sur 3 images pour un vrai flou de bougé
     for k, fr in ((-1, 199), (0, 200), (1, 201)):
@@ -114,7 +114,8 @@ TOIT = D.collections["TOIT (amovible)"]
 def toit_invisible():
     for o in TOIT.all_objects: o.visible_camera = False
     p = CO.node_tree.nodes["Principled BSDF"]; p.inputs["Emission Color"].default_value = lin("#cfcac0"); p.inputs["Emission Strength"].default_value = .55     # dessus des murs : clair même toit fermé
-for n in ("Spots_SDB", "Spots_Salon"): D.objects[n].visible_camera = False      # leur dos noir se verrait d'en haut
+def spots():          # leur dos noir se verrait d'en haut : visibles seulement quand la caméra est sous le plafond
+    for n in ("Spots_SDB", "Spots_Salon"): D.objects[n].visible_camera = cam.matrix_world.translation.z < 2.49
 def profondeur(nom):
     m = D.materials.get("Z") or D.materials.new("Z"); m.use_nodes = True; N = m.node_tree.nodes; N.clear(); c = N.new("ShaderNodeCameraData"); e_ = N.new("ShaderNodeEmission"); o = N.new("ShaderNodeOutputMaterial")
     m.node_tree.links.new(c.outputs["View Z Depth"], e_.inputs["Strength"]); m.node_tree.links.new(e_.outputs[0], o.inputs[0]); vl = bpy.context.view_layer; vl.material_override = m
@@ -173,6 +174,10 @@ if "fixes" in TRAVAUX or "essai" in TRAVAUX:
                      ("salon", ("10", "30", "120"), "salon_120"), ("wc", ("10", "30", "120", "nu"), "wc_nu"), ("wc", ("10", "30", "120", "20"), "wc_20"), ("wc", ("10", "30", "120", "60"), "wc_60")):
         etat(*e_); poser(*cadre(c)); rendre(n, P_, Q_)
         if n.endswith("_nu") and not os.path.exists(f"{DOS}/z_{c}.npy"): profondeur("z_"+c)
+if "spots" in TRAVAUX:          # reprise du spot de la salle de bain sur les plans fixes déjà calculés
+    r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = .26, .43, .76, .84
+    for e_, n in ((("10",), "murs_nu"), (("10", "30"), "murs_30")): etat(*e_); poser(*cadre("murs")); rendre(n+"_spot", PCT, SPP)
+    r.use_border = False
 if "regle" in TRAVAUX:
     etat("10", "30", "120"); poser(*cadre("salon")); cadrer_bord([(RX+a*math.cos(RA)*1.1+c, RY+a*math.sin(RA)*1.1+c, z) for a in (-1, 1) for c in (-.15, .15) for z in (0, .5)]); n = round((M.REGLE[1]-M.REGLE[0])*M.IPS)
     for j in range(n+1):

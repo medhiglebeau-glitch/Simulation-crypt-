@@ -18,7 +18,11 @@ def projeter(c, P):
     v = np.array(CAM[c]["vue"]); P = np.asarray(P, float); q = P@v[:3, :3].T+v[:3, 3]; z = -q[..., 2]; f = CAM[c]["f"]*H
     return np.stack([(L/2-CAM[c]["dec"]*H+f*q[..., 0]/z)*K, (H/2-f*q[..., 1]/z)*K], -1), z
 @functools.lru_cache(None)
-def fixe(n): return cv2.resize(cv2.cvtColor(cv2.imread(f"{DOS}/{n}.png"), cv2.COLOR_BGR2RGB), (LK, HK), interpolation=cv2.INTER_AREA)
+def fixe(n):
+    a = cv2.imread(f"{DOS}/{n}.png"); s = f"{DOS}/{n}_spot.png"
+    if os.path.exists(s):
+        b = cv2.imread(s); m = cv2.GaussianBlur(cv2.erode((b.max(2) > 0).astype(np.uint8), np.ones((31, 31), np.uint8)).astype(np.float32), (0, 0), 6)[..., None]; a = (a*(1-m)+b*m+.5).astype(np.uint8)
+    return cv2.resize(cv2.cvtColor(a, cv2.COLOR_BGR2RGB), (LK, HK), interpolation=cv2.INTER_AREA)
 @functools.lru_cache(None)
 def zcarte(c): return cv2.resize(np.load(f"{DOS}/z_{c}.npy"), (LK, HK), interpolation=cv2.INTER_NEAREST)
 def invz(p, z): return np.linalg.lstsq(np.c_[p, np.ones(len(p))], 1/z, rcond=None)[0]       # 1/profondeur est affine à l'écran
